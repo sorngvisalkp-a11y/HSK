@@ -1,0 +1,1654 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3b80">
+  <title>Admin Dashboard | HSK Test Center</title>
+
+  <style>
+    :root {
+      --navy: #0b3676;
+      --navy-2: #0f478f;
+      --blue: #1677e8;
+      --blue-2: #eaf3ff;
+      --text: #17243a;
+      --muted: #718096;
+      --line: #e7edf5;
+      --surface: #ffffff;
+      --page: #f3f7fc;
+      --green: #16a35a;
+      --orange: #ed941b;
+      --red: #e5484d;
+      --purple: #8654e8;
+      --shadow: 0 8px 26px rgba(20, 55, 100, .07);
+      --sidebar-width: 258px;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+
+    .app-shell { min-height: 100vh; }
+
+    .sidebar {
+      width: var(--sidebar-width);
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      color: #fff;
+      background: linear-gradient(
+        180deg, #0a3475 0%, #0b448d 68%, #0b3676 100%
+      );
+      box-shadow: 8px 0 28px rgba(7, 38, 82, .12);
+      overflow-y: auto;
+      transition: transform .25s ease;
+    }
+
+    .brand {
+      min-height: 88px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 22px;
+      border-bottom: 1px solid rgba(255,255,255,.12);
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border: 1.5px solid rgba(255,255,255,.8);
+      border-radius: 12px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .brand-name {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: .1px;
+    }
+
+    .brand-sub {
+      margin-top: 3px;
+      color: #c7dcf7;
+      font-size: 11px;
+    }
+
+    .nav-label {
+      padding: 22px 22px 9px;
+      color: #9ebee7;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .nav-list {
+      padding: 0 12px 16px;
+      display: grid;
+      gap: 4px;
+    }
+
+    .nav-link {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: #eaf3ff;
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 650;
+      transition: background .18s ease, transform .18s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(255,255,255,.11);
+    }
+
+    .nav-link.active {
+      color: #fff;
+      background: linear-gradient(90deg, #1681f4, #2b91ff);
+      box-shadow: 0 7px 16px rgba(0, 0, 0, .13);
+    }
+
+    .nav-icon {
+      width: 22px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 17px;
+      flex: 0 0 22px;
+    }
+
+    .nav-count {
+      margin-left: auto;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 20px;
+      display: grid;
+      place-items: center;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      padding: 20px 18px 24px;
+      color: #b8d4f5;
+      font-size: 11px;
+      line-height: 1.6;
+      border-top: 1px solid rgba(255,255,255,.12);
+    }
+
+    .sidebar-bottom strong {
+      display: block;
+      color: #fff;
+      font-size: 12px;
+    }
+
+    .main-area {
+      min-height: 100vh;
+      margin-left: var(--sidebar-width);
+    }
+
+    .topbar {
+      height: 72px;
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(255,255,255,.96);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 28px;
+      backdrop-filter: blur(12px);
+    }
+
+    .icon-button {
+      width: 38px;
+      height: 38px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #23456f;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+    }
+
+    .hamburger { display: none; }
+
+    .topbar-title {
+      font-size: 21px;
+      color: #123e7c;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .topbar-spacer { flex: 1; }
+
+    .search-box {
+      width: min(330px, 30vw);
+      height: 40px;
+      border: 1px solid #e4edf8;
+      border-radius: 24px;
+      background: #f5f9ff;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 14px;
+      color: #5c7595;
+    }
+
+    .search-box input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font-size: 12px;
+    }
+
+    .search-box input::placeholder { color: #91a0b5; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .notification-button { position: relative; }
+
+    .notification-dot {
+      position: absolute;
+      top: 7px;
+      right: 7px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 1px solid #fff;
+    }
+
+    .admin-menu {
+      border: 0;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 0 4px 7px;
+      color: var(--text);
+      text-align: left;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: #dcecff;
+      color: #174d91;
+      font-size: 14px;
+      font-weight: 850;
+      border: 2px solid #edf5ff;
+      overflow: hidden;
+    }
+
+    .admin-name {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .admin-role {
+      margin-top: 3px;
+      color: var(--blue);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .dropdown-arrow {
+      color: #748399;
+      margin-left: 6px;
+    }
+
+    .content {
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 24px 26px 42px;
+    }
+
+    .welcome-banner {
+      min-height: 145px;
+      border-radius: 16px;
+      padding: 28px 30px;
+      display: flex;
+      align-items: center;
+      position: relative;
+          overflow: hidden;
+    background: linear-gradient(
+        110deg,
+        #123b78,
+        #2869bd
+    );
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(20, 60, 120, 0.15);
+    margin-bottom: 24px;
+}
+
+.welcome-banner h1 {
+    font-size: 30px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    color: #ffffff;
+}
+
+.welcome-banner p {
+    font-size: 15px;
+    color: #eaf2ff;
+    line-height: 1.6;
+}
+
+
+/* ADMIN STATISTICS CARDS */
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    background: #ffffff;
+    border: 1px solid #e5eaf2;
+    border-radius: 14px;
+    padding: 22px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-height: 125px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+}
+
+.stat-icon {
+    width: 55px;
+    height: 55px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 25px;
+}
+
+.stat-info {
+    flex: 1;
+}
+
+.stat-info h3 {
+    font-size: 15px;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.stat-number {
+    font-size: 29px;
+    font-weight: 800;
+    color: #123b78;
+}
+
+.stat-note {
+    font-size: 12px;
+    margin-top: 7px;
+    color: #20a65a;
+}
+
+.stat-note.warning {
+    color: #e58b16;
+}
+/* ADMIN DASHBOARD LAYOUT */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+}
+
+
+.admin-layout {
+    display: flex !important;
+    min-height: 100vh;
+    align-items: stretch;
+}
+
+
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 260px;
+    min-width: 260px;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #123b78, #0b3975);
+    color: white;
+    padding: 24px 16px;
+}
+
+.sidebar h2 {
+    font-size: 21px;
+    margin-bottom: 8px;
+    color: white;
+}
+
+.sidebar p {
+    font-size: 13px;
+    color: #dbeafe;
+    margin-bottom: 25px;
+}
+
+.sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 25px;
+}
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 13px 14px;
+    color: white;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 9px;
+    transition: 0.2s;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: #1677e8;
+}
+
+/* MAIN CONTENT */
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    background: #f3f6fc;
+}
+
+/* TOPBAR */
+
+.topbar {
+    height: 72px;
+    background: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 30px;
+    border-bottom: 1px solid #e5eaf2;
+}
+
+.topbar h2 {
+    color: #123b78;
+    font-size: 22px;
+}
+
+.topbar span {
+    color: #123b78;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+/* CONTENT */
+
+.content {
+    width: 100%;
+    max-width: 1720px;
+    margin: 0 auto;
+    padding: 24px 26px 42px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 190px;
+        min-width: 190px;
+        padding: 15px 10px;
+    }
+
+    .sidebar nav a {
+        font-size: 12px;
+        padding: 10px;
+    }
+
+    .topbar {
+        padding: 0 15px;
+    }
+}
+
+/* ===== ADMIN DASHBOARD LAYOUT FIX ===== */
+
+html, body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+.admin-layout {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    align-items: stretch;
+}
+
+.sidebar {
+    position: sticky !important;
+    top: 0;
+    left: auto;
+    flex: 0 0 250px;
+    width: 250px;
+    height: 100vh;
+    min-height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+.main-content {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    margin: 0 !important;
+}
+
+.topbar {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 28px;
+    box-sizing: border-box;
+}
+
+.welcome-banner {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.stat-card {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Responsive Design */
+
+@media (max-width: 1100px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .sidebar {
+        flex-basis: 190px;
+        width: 190px;
+    }
+
+    .content {
+        padding: 16px;
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+/* =================================
+   HSK ADMIN DASHBOARD - PRO DESIGN
+================================= */
+
+.dashboard-panels {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.panel-card {
+    background: #ffffff;
+    border: 1px solid #e8edf5;
+    border-radius: 16px;
+    padding: 20px;
+    min-width: 0;
+    box-shadow: 0 3px 14px rgba(20, 45, 90, 0.04);
+}
+
+.panel-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    gap: 10px;
+}
+
+.panel-heading h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #172b4d;
+    margin: 0;
+}
+
+.panel-link {
+    color: #1677e8;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* EXAMINATION TREND */
+
+.trend-chart {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 205px;
+    gap: 10px;
+    padding: 15px 5px 25px;
+    border-bottom: 1px solid #e8edf5;
+}
+
+.trend-column {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+}
+
+.trend-bar {
+    width: 28px;
+    max-width: 80%;
+    height: var(--bar-height, 40%);
+    background: linear-gradient(180deg, #54a5ff, #1677e8);
+    border-radius: 7px 7px 0 0;
+}
+
+.trend-label {
+    font-size: 12px;
+    color: #718096;
+}
+
+/* HSK LEVEL DISTRIBUTION */
+
+.level-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.level-donut {
+    width: 155px;
+    height: 155px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+        #2878e5 0% 24%,
+        #43bd86 24% 42%,
+        #9258df 42% 62%,
+        #f3bd36 62% 78%,
+        #f28b38 78% 90%,
+        #ed5665 90% 100%
+    );
+    display: grid;
+    place-items: center;
+    position: relative;
+}
+
+.level-donut::before {
+    content: "";
+    position: absolute;
+    width: 92px;
+    height: 92px;
+    background: white;
+    border-radius: 50%;
+}
+
+.level-donut-center {
+    position: relative;
+    text-align: center;
+    z-index: 1;
+}
+
+.level-donut-center strong {
+    display: block;
+    font-size: 24px;
+    color: #172b4d;
+}
+
+.level-donut-center span {
+    font-size: 12px;
+    color: #718096;
+}
+
+.level-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: #344563;
+}
+
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* RECENT ACTIVITIES */
+
+.activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+}
+
+.activity-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.activity-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.activity-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.activity-info strong {
+    font-size: 13px;
+    color: #253858;
+}
+
+.activity-info span {
+    display: block;
+    font-size: 11px;
+    color: #8995a8;
+    margin-top: 4px;
+}
+
+.activity-time {
+    font-size: 11px;
+    color: #718096;
+    white-space: nowrap;
+}
+
+/* APPROVAL AND QUICK ACTIONS */
+
+.dashboard-bottom {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+.approval-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.approval-tab {
+    border: none;
+    padding: 10px 20px;
+    border-radius: 9px;
+    background: #f0f3f8;
+    color: #42526e;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.approval-tab.active {
+    background: #1677e8;
+    color: white;
+}
+
+.approval-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.approval-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 650px;
+}
+
+.approval-table th {
+    background: #f4f6fa;
+    color: #344563;
+    padding: 13px 12px;
+    text-align: left;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.approval-table td {
+    padding: 13px 12px;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 13px;
+    color: #344563;
+}
+
+.status-pass {
+    background: #e4f8ec;
+    color: #159957;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.btn-approve {
+    background: #1677e8;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+.btn-reject {
+    background: #ef5350;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+/* QUICK ACTIONS */
+
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.quick-action {
+    min-height: 115px;
+    border-radius: 13px;
+    padding: 18px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: 0.2s ease;
+}
+
+.quick-action:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(20, 45, 90, 0.10);
+}
+
+.quick-action strong {
+    font-size: 13px;
+    color: #253858;
+}
+
+.quick-action-icon {
+    font-size: 30px;
+}
+
+.action-blue { background: #eaf3ff; }
+.action-purple { background: #f2eaff; }
+.action-green { background: #e7f8ef; }
+.action-yellow { background: #fff5df; }
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1200px) {
+    .dashboard-panels {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .dashboard-bottom {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .dashboard-panels {
+        grid-template-columns: 1fr;
+    }
+
+    .level-content {
+        flex-direction: column;
+    }
+
+    .quick-actions-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .panel-card {
+        padding: 15px;
+    }
+}
+/* RECENT ACTIVITIES FIX */
+.activity-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.activity-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid #eef2f7;
+}
+
+.activity-list li:last-child {
+    border-bottom: none;
+}
+
+.activity-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.activity-time {
+    white-space: nowrap;
+    color: #64748b;
+    font-size: 12px;
+}
+
+/* FIX SIDEBAR FULL HEIGHT */
+.admin-layout {
+    display: flex;
+    min-height: 100vh;
+    align-items: stretch;
+}
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    min-height: 100vh;
+    align-self: flex-start;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    overflow-y: auto;
+}
+
+/* =================================
+   SIDEBAR - FULL HEIGHT FIX
+================================= */
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+
+/* FINAL SIDEBAR FIX */
+.admin-layout {
+    display: block !important;
+    min-height: 100vh !important;
+}
+
+.admin-layout > .sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+
+    width: 260px !important;
+    min-width: 260px !important;
+    height: 100vh !important;
+    min-height: 100vh !important;
+
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    z-index: 1000 !important;
+}
+
+.admin-layout > .main-content {
+    margin-left: 260px !important;
+    width: calc(100% - 260px) !important;
+    min-height: 100vh !important;
+    box-sizing: border-box !important;
+}
+
+/* HSK HEADER LOGO */
+.topbar h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hsk-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 10px;
+    border: 2px solid #1677e8;
+    border-radius: 8px;
+    color: #1677e8;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+/* ALIGN ADMIN HEADER */
+.topbar {
+    justify-content: flex-start !important;
+    gap: 12px;
+}
+
+.topbar h2 {
+    margin: 0 0 0 12px !important;
+}
+
+.topbar > :last-child {
+    margin-left: auto !important;
+}
+.topbar h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hsk-logo-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+
+    border: 2px solid #dc2626 !important;
+    border-radius: 8px;
+
+    background: #dc2626 !important;
+    color: #ffffff !important;
+
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.admin-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+#adminLogoutBtn {
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#adminLogoutBtn:hover {
+    background: #b91c1c;
+}
+/* LIVE DIGITAL CLOCK */
+
+.welcome-banner {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 20px;
+}
+
+.admin-clock-box {
+    background: #061b0a;
+    padding: 14px 22px;
+    border-radius: 12px;
+    text-align: center;
+    border: 2px solid #00ff44;
+    box-shadow: 0 0 15px rgba(0,255,68,0.4);
+    flex-shrink: 0;
+}
+
+#adminLiveClock {
+    color: #00ff44;
+    font-family: 'Courier New', monospace;
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px #00ff44;
+    white-space: nowrap;
+}
+
+#adminLiveDate {
+    color: white;
+    font-size: 12px;
+    margin-top: 6px;
+}
+
+@media (max-width: 650px) {
+    .welcome-banner {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+    }
+
+    #adminLiveClock {
+        font-size: 24px;
+    }
+}
+/* ADMIN DASHBOARD BACKGROUND */
+
+.admin-layout .main-content {
+    background-image:
+        linear-gradient(
+            rgba(235, 245, 255, 0.78),
+            rgba(235, 245, 255, 0.78)
+        ),
+        url('../assets/admin-background.webp');
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.admin-layout .content {
+    background: transparent !important;
+}
+/* SIDEBAR ICON SIZE */
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sidebar nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sidebar nav a .nav-icon {
+    font-size: 28px !important;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+</style>
+</head>
+
+<body>
+
+    <div class="admin-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <h2>📘 HSK Test Center</h2>
+            <p>Administration Panel</p>
+
+          <nav>
+    <a href="#" class="active">
+        <span class="nav-icon">🏠</span> Dashboard
+    </a>
+    <a href="students.html">
+    <span class="nav-icon">👥</span> Students
+</a>
+    <a href="#">
+        <span class="nav-icon">📊</span> HSK Levels
+    </a>
+    <a href="#">
+        <span class="nav-icon">📝</span> Examinations
+    </a>
+    <a href="#">
+        <span class="nav-icon">📋</span> Question Bank
+    </a>
+    <a href="#">
+        <span class="nav-icon">📈</span> Results
+    </a>
+    <a href="#">
+        <span class="nav-icon">🏅</span> Certificates
+    </a>
+    <a href="#">
+        <span class="nav-icon">📊</span> Reports
+    </a>
+    <a href="#">
+        <span class="nav-icon">👤</span> Users & Roles
+    </a>
+    <a href="#">
+        <span class="nav-icon">⚙️</span> Settings
+    </a>
+</nav>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <h2>
+    <span class="hsk-logo-box">HSK</span>
+    Test Center
+</h2>
+                <div class="admin-header-actions">
+    <span>HSK Administrator | Admin</span>
+
+    <button type="button" id="adminLogoutBtn">
+        Logout
+    </button>
+</div>
+            </header>
+
+            <section class="content">
+
+                <div class="welcome-banner">
+
+    <div>
+        <h1>Welcome, HSK Administrator!</h1>
+        <p>Manage students, examinations, results and certificates.</p>
+    </div>
+
+    <!-- LIVE DIGITAL CLOCK -->
+    <div class="admin-clock-box">
+        <div id="adminLiveClock">00:00:00 PM</div>
+        <div id="adminLiveDate">Loading date...</div>
+    </div>
+
+</div>
+
+<!-- ADMIN STATISTICS -->
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#e8f1ff;color:#2878d0;">
+            👥
+        </div>
+        <div class="stat-info">
+            <h3>Total Students</h3>
+            <div class="stat-number" id="totalStudents">0</div>
+            <div class="stat-note">Registered students</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#f0eaff;color:#8250df;">
+            📝
+        </div>
+        <div class="stat-info">
+            <h3>Total Examinations</h3>
+            <div class="stat-number" id="totalExams">0</div>
+            <div class="stat-note">All examinations</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#e5f9ee;color:#20a65a;">
+            📊
+        </div>
+        <div class="stat-info">
+            <h3>Completed Exams</h3>
+            <div class="stat-number" id="completedExams">0</div>
+            <div class="stat-note">Completed examinations</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#fff3df;color:#e58b16;">
+            🏅
+        </div>
+        <div class="stat-info">
+            <h3>Pending Certificates</h3>
+            <div class="stat-number" id="pendingCertificates">0</div>
+            <div class="stat-note warning">Requires Admin Review</div>
+        </div>
+    </div>
+
+</div>
+<!-- END ADMIN STATISTICS -->
+
+<!-- DASHBOARD ANALYTICS -->
+<div class="dashboard-panels">
+
+    <!-- EXAMINATION TREND -->
+    <div class="panel-card">
+        <div class="panel-heading">
+            <h3>📊 Examination Trend (Last 6 Months)</h3>
+            <span class="panel-link">View Report</span>
+        </div>
+
+        <div class="trend-chart"
+             style="display:block;height:230px;padding:0;border:0;">
+            <svg viewBox="0 0 560 250"
+                 width="100%" height="220"
+                 preserveAspectRatio="none">
+
+                <defs>
+                    <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#1677e8" stop-opacity=".25"/>
+                        <stop offset="100%" stop-color="#1677e8" stop-opacity=".02"/>
+                    </linearGradient>
+                </defs>
+
+                <g stroke="#e9eef5" stroke-dasharray="4 4">
+                    <line x1="45" y1="25" x2="535" y2="25"/>
+                    <line x1="45" y1="60" x2="535" y2="60"/>
+                    <line x1="45" y1="95" x2="535" y2="95"/>
+                    <line x1="45" y1="130" x2="535" y2="130"/>
+                    <line x1="45" y1="165" x2="535" y2="165"/>
+                    <line x1="45" y1="200" x2="535" y2="200"/>
+                </g>
+
+                <g fill="#718096" font-size="12">
+                    <text x="3" y="29">300</text>
+                    <text x="3" y="64">250</text>
+                    <text x="3" y="99">200</text>
+                    <text x="3" y="134">150</text>
+                    <text x="3" y="169">100</text>
+                    <text x="12" y="204">0</text>
+                </g>
+
+                <path d="M45 175 L143 145 L241 125 L339 108 L437 70 L535 35 L535 200 L45 200 Z"
+                      fill="url(#trendFill)"/>
+
+                <polyline points="45,175 143,145 241,125 339,108 437,70 535,35"
+                          fill="none"
+                          stroke="#1677e8"
+                          stroke-width="4"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
+
+                <g fill="white" stroke="#1677e8" stroke-width="4">
+                    <circle cx="45" cy="175" r="5"/>
+                    <circle cx="143" cy="145" r="5"/>
+                    <circle cx="241" cy="125" r="5"/>
+                    <circle cx="339" cy="108" r="5"/>
+                    <circle cx="437" cy="70" r="5"/>
+                    <circle cx="535" cy="35" r="5"/>
+                </g>
+
+                <g fill="#344563" font-size="13" text-anchor="middle">
+                    <text x="45" y="230">Jul</text>
+                    <text x="143" y="230">Aug</text>
+                    <text x="241" y="230">Sep</text>
+                    <text x="339" y="230">Oct</text>
+                    <text x="437" y="230">Nov</text>
+                    <text x="535" y="230">Dec</text>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- STUDENTS BY HSK LEVEL -->
+    <div class="panel-card">
+        <div class="panel-heading">
+            <h3>🥧 Students by HSK Level</h3>
+        </div>
+
+        <div class="level-content">
+
+            <div class="level-donut">
+                <div class="level-donut-center">
+                    1,248
+                    <span>Students</span>
+                </div>
+            </div>
+
+            <div class="level-legend">
+                <div class="level-legend-item">
+                    <span class="legend-dot" style="background:#2878e5"></span>
+                    HSK 1 (24%)
+                </div>
+
+                <div class="level-legend-item">
+                    <span class="legend-dot" style="background:#43b86d"></span>
+                    HSK 2 (18%)
+                </div>
+
+                <div class="level-legend-item">
+                    <span class="legend-dot" style="background:#9258df"></span>
+                    HSK 3 (20%)
+                </div>
+
+                <div class="level-legend-item">
+                    <span class="legend-dot" style="background:#f3b336"></span>
+                    HSK 4 (16%)
+                </div>
+
+                <div class="level-legend-item">
+                    <span class="legend-dot" style="background:#f28b38"></span>
+                    HSK 5 (12%)
+                </div>
+
+                <div class="level-legend-item">
+                    <span class="legend-dot" style="background:#ed5665"></span>
+                    HSK 6 (10%)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECENT ACTIVITIES -->
+    <div class="panel-card">
+        <div class="panel-heading">
+            <h3>🕒 Recent Activities</h3>
+            <span class="panel-link">View All</span>
+        </div>
+
+        <ul class="activity-list">
+
+            <li>
+                <div class="activity-icon"
+                     style="background:#e7f8ef;color:#16a34a">
+                    <span>✓</span>
+                </div>
+                <div style="flex:1">
+                    <strong>Certificate approved: Sok Visal</strong>
+                </div>
+                <span class="activity-time">5 mins ago</span>
+            </li>
+
+            <li>
+                <div class="activity-icon"
+                     style="background:#eaf3ff;color:#1677e8">
+                    <span>▦</span>
+                </div>
+                <div style="flex:1">
+                    <strong>New exam scheduled: HSK 4</strong>
+                </div>
+                <span class="activity-time">20 mins ago</span>
+            </li>
+
+            <li>
+                <div class="activity-icon"
+                     style="background:#fff7df;color:#e5a000">
+                    <span>♟</span>
+                </div>
+                <div style="flex:1">
+                    <strong>New student registered: Neth Pich</strong>
+                </div>
+                <span class="activity-time">35 mins ago</span>
+            </li>
+
+            <li>
+                <div class="activity-icon"
+                     style="background:#f3eaff;color:#9258df">
+                    <span>▤</span>
+                </div>
+                <div style="flex:1">
+                    <strong>Exam results published: HSK 3</strong>
+                </div>
+                <span class="activity-time">1 hour ago</span>
+            </li>
+
+        </ul>
+    </div>
+
+</div>
+
+<!-- CERTIFICATE REVIEW & APPROVAL -->
+<div class="dashboard-bottom">
+
+    <!-- APPROVAL PANEL -->
+    <div class="panel-card">
+        <div class="panel-heading">
+            <h3>🏅 Certificate Review & Approval</h3>
+        </div>
+
+        <div class="approval-tabs">
+            <span class="approval-tab active">Pending (0)</span>
+            <span class="approval-tab">Approved (0)</span>
+            <span class="approval-tab">Rejected (0)</span>
+        </div>
+
+        <div class="approval-table-wrap">
+            <table class="approval-table">
+                <thead>
+                    <tr>
+                        <th>No.</th>
+                        <th>Student Name</th>
+                        <th>HSK Level</th>
+                        <th>Score</th>
+                        <th>Result</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="certificateApprovalTable">
+                    <tr>
+                        <td colspan="6"
+                            style="text-align:center;padding:25px;">
+                            No pending certificate requests.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- APPROVAL RULES -->
+    <div class="panel-card">
+        <div class="panel-heading">
+            <h3>⚡ Certificate Approval Rules</h3>
+        </div>
+
+        <ol style="padding-left:22px;line-height:2.5;">
+            <li>Student must pass the examination.</li>
+            <li>Certificate enters Pending status.</li>
+            <li>Admin reviews examination results.</li>
+            <li>Admin approves or rejects the request.</li>
+            <li>Approved students can download PDF certificates.</li>
+        </ol>
+    </div>
+
+</div>
+<!-- END CERTIFICATE REVIEW & APPROVAL -->
+
+<!-- END DASHBOARD ANALYTICS -->
+            </section>
+
+        </main>
+
+    </div>
+<script>
+document.getElementById('adminLogoutBtn')
+.addEventListener('click', function () {
+
+    const confirmLogout = confirm(
+        'Are you sure you want to logout?'
+    );
+
+    if (confirmLogout) {
+        localStorage.removeItem('hsk_token');
+        localStorage.removeItem('hsk_user');
+
+        window.location.href = '/pages/login.html';
+    }
+
+});
+</script>
+<script>
+function updateAdminClock() {
+
+    const now = new Date();
+
+    const time = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Phnom_Penh',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+    });
+
+    const date = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Phnom_Penh',
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+
+    document.getElementById('adminLiveClock').textContent =
+        time.format(now);
+
+    document.getElementById('adminLiveDate').textContent =
+        date.format(now);
+}
+
+updateAdminClock();
+
+setInterval(updateAdminClock, 1000);
+</script>
+</body>
+</html>

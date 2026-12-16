@@ -1,0 +1,371 @@
+
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Guide | HSK Test Center</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f5ff;
+            color: #26345a;
+            line-height: 1.7;
+        }
+
+        .guide-header {
+            background: #10172b;
+            padding: 18px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .guide-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .guide-logo span {
+            background: #b8322a;
+            padding: 7px 10px;
+            border-radius: 8px;
+        }
+
+        .guide-header a {
+            color: white;
+            text-decoration: none;
+            margin-left: 18px;
+        }
+
+        .guide-header a:hover {
+            color: #b9a0ff;
+        }
+
+        .guide-header select {
+            padding: 9px;
+            border-radius: 8px;
+        }
+
+        .guide-hero {
+            text-align: center;
+            padding: 65px 20px;
+            background: linear-gradient(135deg, #e9e5ff, #d8eaff);
+        }
+
+        .guide-hero h1 {
+            color: #5635a5;
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        .guide-hero p {
+            color: #64748b;
+        }
+
+        .guide-container {
+            max-width: 1150px;
+            margin: auto;
+            padding: 55px 20px;
+        }
+
+        .guide-title {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .guide-title h2 {
+            color: #5635a5;
+            font-size: 27px;
+        }
+
+        .guide-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+        }
+
+        .guide-card {
+            background: white;
+            padding: 28px;
+            border: 1px solid #ded5ff;
+            border-radius: 16px;
+            box-shadow: 0 5px 20px rgba(100, 70, 160, 0.07);
+            transition: 0.3s;
+        }
+
+        .guide-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(100, 70, 160, 0.15);
+        }
+
+        .guide-icon {
+            font-size: 30px;
+            margin-bottom: 12px;
+        }
+
+        .guide-card h3 {
+            color: #6541b2;
+            margin-bottom: 10px;
+        }
+
+        .guide-card p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .guide-steps {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .step {
+            background: white;
+            padding: 24px;
+            border-radius: 14px;
+            border-left: 5px solid #9270db;
+        }
+
+        .step h3 {
+            color: #6541b2;
+            margin-bottom: 8px;
+        }
+
+        .guide-button {
+            display: inline-block;
+            background: #7046c8;
+            color: white;
+            padding: 11px 22px;
+            border-radius: 9px;
+            text-decoration: none;
+            margin-top: 15px;
+        }
+
+        .guide-button:hover {
+            background: #5635a5;
+        }
+
+        .guide-footer {
+            background: #10172b;
+            color: white;
+            text-align: center;
+            padding: 22px;
+            margin-top: 30px;
+        }
+
+        @media(max-width: 768px) {
+            .guide-grid,
+            .guide-steps {
+                grid-template-columns: 1fr;
+            }
+
+            .guide-hero h1 {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="guide-header">
+    <div class="guide-logo">
+        <span>HSK</span>
+        Test Center
+    </div>
+
+    <nav>
+        <a href="../index.html" data-km="ទំព័រដើម" data-en="Home" data-zh="首页">ទំព័រដើម</a>
+        <a href="../index.html#exams" data-km="ការប្រឡង" data-en="Examinations" data-zh="考试">ការប្រឡង</a>
+    </nav>
+
+    <select id="guideLanguage">
+        <option value="km">ខ្មែរ</option>
+        <option value="en">English</option>
+        <option value="zh">中文</option>
+    </select>
+</header>
+
+<section class="guide-hero">
+    <h1 data-km="ការណែនាំអំពីប្រព័ន្ធ HSK"
+        data-en="HSK System User Guide"
+        data-zh="HSK 系统使用指南">
+        ការណែនាំអំពីប្រព័ន្ធ HSK
+    </h1>
+
+    <p data-km="ស្វែងយល់ពីរបៀបប្រើប្រាស់ប្រព័ន្ធ HSK Test Center"
+       data-en="Learn how to use the HSK Test Center platform"
+       data-zh="了解如何使用 HSK 考试中心平台">
+       ស្វែងយល់ពីរបៀបប្រើប្រាស់ប្រព័ន្ធ HSK Test Center
+    </p>
+</section>
+
+<section class="guide-container">
+    <div class="guide-title">
+        <h2 data-km="មុខងារសំខាន់ៗ"
+            data-en="Main Features"
+            data-zh="主要功能">
+            មុខងារសំខាន់ៗ
+        </h2>
+    </div>
+
+    <div class="guide-grid">
+
+        <div class="guide-card">
+            <div class="guide-icon">👤</div>
+            <h3 data-km="ការបង្កើតគណនី"
+                data-en="Create Account"
+                data-zh="创建账户">ការបង្កើតគណនី</h3>
+            <p data-km="បង្កើតគណនីថ្មី ដើម្បីប្រើប្រាស់ប្រព័ន្ធ HSK។"
+               data-en="Create a new account to use the HSK system."
+               data-zh="创建新账户以使用 HSK 系统。">
+               បង្កើតគណនីថ្មី ដើម្បីប្រើប្រាស់ប្រព័ន្ធ HSK។
+            </p>
+            <a href="register.html" class="guide-button"
+               data-km="ចុះឈ្មោះ" data-en="Register" data-zh="注册">ចុះឈ្មោះ</a>
+        </div>
+
+        <div class="guide-card">
+            <div class="guide-icon">🔐</div>
+            <h3 data-km="ការចូលប្រើប្រាស់"
+                data-en="Sign In"
+                data-zh="登录">ការចូលប្រើប្រាស់</h3>
+            <p data-km="ចូលគណនីរបស់អ្នក ដើម្បីប្រើមុខងារផ្សេងៗ។"
+               data-en="Sign in to access the available features."
+               data-zh="登录账户以使用各项功能。">
+               ចូលគណនីរបស់អ្នក ដើម្បីប្រើមុខងារផ្សេងៗ។
+            </p>
+            <a href="login.html" class="guide-button"
+               data-km="ចូលគណនី" data-en="Sign In" data-zh="登录">ចូលគណនី</a>
+        </div>
+
+        <div class="guide-card">
+            <div class="guide-icon">📚</div>
+            <h3 data-km="ការហាត់រៀន HSK"
+                data-en="HSK Practice"
+                data-zh="HSK 练习">ការហាត់រៀន HSK</h3>
+            <p data-km="ស្វែងយល់ពីកម្រិត HSK និងត្រៀមខ្លួនមុនពេលប្រឡង។"
+               data-en="Explore HSK levels and prepare before examinations."
+               data-zh="了解 HSK 等级并做好考试准备。">
+               ស្វែងយល់ពីកម្រិត HSK និងត្រៀមខ្លួនមុនពេលប្រឡង។
+            </p>
+            <a href="../index.html#exams" class="guide-button"
+               data-km="ស្វែងយល់" data-en="Explore" data-zh="了解更多">ស្វែងយល់</a>
+        </div>
+
+    </div>
+</section>
+
+<section class="guide-container">
+    <div class="guide-title">
+        <h2 data-km="របៀបប្រើប្រាស់ប្រព័ន្ធ"
+            data-en="How to Use the System"
+            data-zh="系统使用步骤">របៀបប្រើប្រាស់ប្រព័ន្ធ</h2>
+    </div>
+
+    <div class="guide-steps">
+
+        <div class="step">
+            <h3 data-km="01. ចុះឈ្មោះគណនី"
+                data-en="01. Register an Account"
+                data-zh="01. 注册账户">01. ចុះឈ្មោះគណនី</h3>
+            <p data-km="បំពេញព័ត៌មានចាំបាច់ ដើម្បីបង្កើតគណនីសិស្ស។"
+               data-en="Complete the required information to create a student account."
+               data-zh="填写必要信息以创建学生账户。">
+               បំពេញព័ត៌មានចាំបាច់ ដើម្បីបង្កើតគណនីសិស្ស។
+            </p>
+        </div>
+
+        <div class="step">
+            <h3 data-km="02. ចូលគណនី"
+                data-en="02. Sign In"
+                data-zh="02. 登录">02. ចូលគណនី</h3>
+            <p data-km="ប្រើអ៊ីមែល និងពាក្យសម្ងាត់របស់អ្នក។"
+               data-en="Use your email and password to sign in."
+               data-zh="使用您的邮箱和密码登录。">
+               ប្រើអ៊ីមែល និងពាក្យសម្ងាត់របស់អ្នក។
+            </p>
+        </div>
+
+        <div class="step">
+            <h3 data-km="03. ជ្រើសរើសកម្រិត HSK"
+                data-en="03. Choose HSK Level"
+                data-zh="03. 选择 HSK 等级">03. ជ្រើសរើសកម្រិត HSK</h3>
+            <p data-km="ជ្រើសរើសកម្រិតប្រឡងដែលអ្នកចង់ចូលរួម។"
+               data-en="Select the examination level you want to take."
+               data-zh="选择您想参加的考试等级。">
+               ជ្រើសរើសកម្រិតប្រឡងដែលអ្នកចង់ចូលរួម។
+            </p>
+        </div>
+
+        <div class="step">
+            <h3 data-km="04. ចូលរួមប្រឡង"
+                data-en="04. Take the Exam"
+                data-zh="04. 参加考试">04. ចូលរួមប្រឡង</h3>
+            <p data-km="អានការណែនាំ និងឆ្លើយសំណួរប្រឡងតាមប្រព័ន្ធ។"
+               data-en="Read the instructions and answer the examination questions."
+               data-zh="阅读考试说明并在线回答考题。">
+               អានការណែនាំ និងឆ្លើយសំណួរប្រឡងតាមប្រព័ន្ធ។
+            </p>
+        </div>
+
+        <div class="step">
+            <h3 data-km="05. រង់ចាំលទ្ធផល"
+                data-en="05. Wait for Results"
+                data-zh="05. 等待考试结果">05. រង់ចាំលទ្ធផល</h3>
+            <p data-km="ពិនិត្យលទ្ធផលប្រឡងរបស់អ្នក បន្ទាប់ពីបញ្ចប់ការប្រឡង។"
+               data-en="Check your examination results after completing the exam."
+               data-zh="考试完成后查看您的考试成绩。">
+               ពិនិត្យលទ្ធផលប្រឡងរបស់អ្នក បន្ទាប់ពីបញ្ចប់ការប្រឡង។
+            </p>
+        </div>
+
+        <div class="step">
+            <h3 data-km="06. ទទួលវិញ្ញាបនបត្រ"
+                data-en="06. Receive Certificate"
+                data-zh="06. 获取证书">06. ទទួលវិញ្ញាបនបត្រ</h3>
+            <p data-km="បន្ទាប់ពី Admin ពិនិត្យ និងអនុម័តរួច អ្នកអាចទាញយកវិញ្ញាបនបត្រ PDF បាន។"
+               data-en="After Admin reviews and approves your result, you can download your PDF certificate."
+               data-zh="管理员审核并批准后，您即可下载 PDF 证书。">
+               បន្ទាប់ពី Admin ពិនិត្យ និងអនុម័តរួច អ្នកអាចទាញយកវិញ្ញាបនបត្រ PDF បាន។
+            </p>
+        </div>
+
+    </div>
+</section>
+
+<footer class="guide-footer">
+    <p>© 2026 HSK Test Center. All Rights Reserved.</p>
+</footer>
+
+<script>
+    const languageSelect = document.getElementById("guideLanguage");
+
+    languageSelect.addEventListener("change", function () {
+        const lang = this.value;
+
+        document.querySelectorAll("[data-km]").forEach(element => {
+            element.textContent = element.getAttribute("data-" + lang);
+        });
+
+        document.documentElement.lang = lang;
+    });
+</script>
+
+</body>
+</html>
+

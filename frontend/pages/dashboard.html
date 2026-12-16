@@ -1,0 +1,352 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Dashboard | HSK Test Center</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f7fc;
+    color: #172033;
+}
+
+header {
+    background: white;
+    padding: 18px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e5eaf2;
+}
+
+.logo {
+    color: #1746a2;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+header button {
+    background: #1746a2;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.welcome {
+    background: linear-gradient(120deg, #17366f, #2861bd);
+    color: white;
+    padding: 35px;
+    border-radius: 14px;
+    margin-bottom: 30px;
+}
+
+.welcome h1 {
+    font-size: 28px;
+    margin-bottom: 12px;
+}
+
+.welcome p {
+    color: #e0eaff;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.stat-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    border: 1px solid #e5eaf2;
+}
+
+.stat-card h2 {
+    color: #1746a2;
+    font-size: 28px;
+    margin-top: 12px;
+}
+
+section {
+    margin-bottom: 40px;
+}
+
+section h2 {
+    margin-bottom: 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.card {
+    background: white;
+    padding: 23px;
+    border: 1px solid #e5eaf2;
+    border-radius: 12px;
+}
+
+.card h3 {
+    color: #1746a2;
+    margin-bottom: 12px;
+}
+
+.card p {
+    color: #68758a;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.status {
+    display: inline-block;
+    background: #e5f8eb;
+    color: #16803b;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+#message {
+    margin: 15px 0;
+    color: #64748b;
+}
+
+.empty {
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    color: #64748b;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #64748b;
+}
+
+@media (max-width: 700px) {
+    .stats, .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .welcome h1 {
+        font-size: 23px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+
+<header>
+    <div class="logo">HSK Test Center</div>
+
+    <div>
+        <button onclick="window.location.href='profile.html'">
+            My Profile
+        </button>
+
+        <button onclick="logout()">Logout</button>
+    </div>
+</header>
+
+
+<main class="container">
+
+    <div class="welcome">
+        <h1>Welcome Back, <span id="studentName">Student</span>!</h1>
+        <p>Continue your Chinese learning journey and achieve your HSK goals.</p>
+    </div>
+
+    <div id="message">Loading your dashboard...</div>
+
+    <div class="stats">
+        <div class="stat-card">
+            <p>Available HSK Levels</p>
+            <h2 id="levelCount">-</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Available Examinations</p>
+            <h2 id="examCount">-</h2>
+        </div>
+
+        <div class="stat-card">
+            <p>Account</p>
+            <h2 id="accountStatus">-</h2>
+        </div>
+    </div>
+
+    <section>
+        <h2>My Profile</h2>
+        <div class="card">
+            <h3 id="profileName">Student</h3>
+            <p id="profileEmail">Loading...</p>
+            <p id="profileRole">Student Account</p>
+        </div>
+    </section>
+
+    <section>
+        <h2>HSK Learning Levels</h2>
+        <div class="grid" id="levelsList"></div>
+    </section>
+
+    <section>
+        <h2>Available Examinations</h2>
+        <div class="grid" id="examsList"></div>
+    </section>
+
+</main>
+
+<footer>
+    © 2026 HSK Test Center. All Rights Reserved.
+</footer>
+
+<script>
+const API_URL = 'http://localhost:5000/api';
+
+const token = localStorage.getItem('hsk_token');
+
+if (!token) {
+    window.location.href = 'login.html';
+}
+
+const headers = {
+    'Authorization': `Bearer ${token}`
+};
+
+async function fetchAPI(endpoint) {
+    const response = await fetch(API_URL + endpoint, {
+        method: 'GET',
+        headers
+    });
+
+    if (response.status === 401) {
+        logout();
+        throw new Error('Session expired. Please login again.');
+    }
+
+    if (!response.ok) {
+        throw new Error('Failed to load ' + endpoint);
+    }
+
+    return response.json();
+}
+
+async function loadDashboard() {
+
+    try {
+        const [profile, levels, exams] = await Promise.all([
+            fetchAPI('/profile'),
+            fetchAPI('/levels'),
+            fetchAPI('/exams')
+        ]);
+
+        const user = profile.user || {};
+        const userName =
+            user.full_name || user.name || user.email || 'Student';
+
+        document.getElementById('studentName').textContent = userName;
+        document.getElementById('profileName').textContent = userName;
+        document.getElementById('profileEmail').textContent =
+            user.email || 'Email not available';
+
+        document.getElementById('profileRole').textContent =
+            'Role: ' + (user.user_role || 'Student');
+
+        const publishedExams = exams.filter(
+            exam => exam.exam_status === 'published'
+        );
+
+        document.getElementById('levelCount').textContent = levels.length;
+        document.getElementById('examCount').textContent =
+            publishedExams.length;
+
+        document.getElementById('accountStatus').textContent = 'Active';
+
+        const levelsList = document.getElementById('levelsList');
+
+        if (levels.length === 0) {
+            levelsList.innerHTML =
+                '<div class="empty">No HSK levels available.</div>';
+        } else {
+            levelsList.innerHTML = levels.map(level => `
+                <div class="card">
+                    <h3>${escapeHTML(level.level_name)}</h3>
+                    <p>${escapeHTML(level.description || '')}</p>
+                    <span class="status">Available</span>
+                </div>
+            `).join('');
+        }
+
+        const examsList = document.getElementById('examsList');
+
+        if (publishedExams.length === 0) {
+            examsList.innerHTML =
+                '<div class="empty">No published examinations available yet.</div>';
+        } else {
+            examsList.innerHTML = publishedExams.map(exam => `
+                <div class="card">
+                    <h3>${escapeHTML(exam.title)}</h3>
+                    <p>Exam ID: ${escapeHTML(exam.exam_id)}</p>
+                    <p>HSK Level: ${escapeHTML(exam.level_id)}</p>
+                    <span class="status">Published</span>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('message').textContent =
+            'Dashboard loaded successfully!';
+
+    } catch (error) {
+        document.getElementById('message').textContent =
+            error.message;
+        document.getElementById('message').style.color = 'red';
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[char]);
+}
+
+function logout() {
+    localStorage.removeItem('hsk_token');
+    localStorage.removeItem('hsk_user');
+    window.location.href = 'login.html';
+}
+
+loadDashboard();
+</script>
+
+</body>
+</html>
+

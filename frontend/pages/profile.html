@@ -1,0 +1,520 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile | HSK Test Center</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fc;
+            color: #172033;
+        }
+
+        header {
+            background: white;
+            padding: 18px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5eaf2;
+        }
+
+        .logo {
+            color: #1746a2;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        button {
+            background: #1746a2;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #12377f;
+        }
+
+        .container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 50px auto;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+    .profile-card {
+    width: 100%;
+    min-height: 420px;
+    box-sizing: border-box;
+
+    background: white;
+    padding: 35px;
+    border-radius: 14px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.05);
+
+    resize: both;
+    overflow: auto;
+}    
+
+      .profile-header {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-bottom: 30px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+}
+
+.profile-header:active {
+    cursor: grabbing;
+} 
+
+        .avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: #1746a2;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 36px;
+            font-weight: bold;
+            overflow: hidden;
+        }
+       
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 15%;
+    border-radius: 50%;
+    display: block;
+}
+ 
+
+        h1 {
+            color: #1746a2;
+            font-size: 26px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+        }
+
+        h2 {
+            font-size: 19px;
+            margin: 25px 0 18px;
+        }
+
+        .details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .field {
+            padding: 17px;
+            background: #f7f9fd;
+            border-radius: 8px;
+        }
+
+        .field label {
+            display: block;
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .field strong {
+            color: #1746a2;
+            font-size: 15px;
+        }
+
+        .status {
+            display: inline-block;
+            background: #dcfce7;
+            color: #15803d;
+            padding: 6px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        #message {
+            margin: 15px 0;
+            color: #64748b;
+        }
+
+        @media(max-width: 600px) {
+            .details {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">HSK Test Center</div>
+    <button onclick="goDashboard()">Back to Dashboard</button>
+</header>
+
+<main class="container">
+
+    <section class="profile-card">
+
+        <div class="profile-header">
+
+            <div class="avatar" id="avatar">S</div>
+
+            <div>
+                <h1 id="studentName">Loading...</h1>
+                <p class="subtitle">Student Profile</p>
+                <br>
+                <span class="status">Active Account</span>
+            </div>
+
+        </div>
+
+
+<!-- Upload Profile Picture -->
+<div class="photo-upload">
+    <input
+        type="file"
+        id="profileImageInput"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+    >
+
+    <button
+        type="button"
+        id="choosePhotoBtn"
+        style="background:#1746a2;color:white;border:0;padding:10px 16px;border-radius:7px;cursor:pointer;"
+    >
+        Upload Profile Picture
+    </button>
+
+    <span id="photoMessage"></span>
+</div>
+
+        <div id="message">Loading profile information...</div>
+
+        <h2>Personal Information</h2>
+
+        <div class="details">
+
+            <div class="field">
+                <label>Full Name</label>
+                <strong id="fullName">Loading...</strong>
+            </div>
+
+            <div class="field">
+                <label>Email Address</label>
+                <strong id="email">Loading...</strong>
+            </div>
+
+            <div class="field">
+                <label>Account Role</label>
+                <strong id="role">Loading...</strong>
+            </div>
+
+            <div class="field">
+                <label>Student ID</label>
+                <strong id="userId">Loading...</strong>
+            </div>
+
+        </div>
+        
+<!-- Edit Profile -->
+<div class="edit-profile">
+    <button type="button" id="editProfileBtn">
+        Edit Profile
+    </button>
+
+    <form id="editProfileForm" style="display: none;">
+        <h3>Edit Personal Information</h3>
+
+        <div class="field">
+            <label for="editFullName">Full Name</label>
+            <input type="text" id="editFullName" required>
+        </div>
+
+        <div class="field">
+            <label for="editEmail">Email Address</label>
+            <input type="email" id="editEmail" required>
+        </div>
+
+        <button type="button" id="saveProfileBtn">
+            Save Changes
+        </button>
+
+        <button type="button" id="cancelEditBtn">
+            Cancel
+        </button>
+    </form>
+</div>
+
+
+    </section>
+
+</main>
+
+<script>
+    const token = localStorage.getItem('hsk_token');
+
+    function goDashboard() {
+        window.location.href = 'dashboard.html';
+    }
+
+    async function loadProfile() {
+
+        if (!token) {
+            window.location.href = 'login.html';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/profile', {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to load profile');
+            }
+
+            const user = data.user;
+
+            document.getElementById('studentName').textContent =
+                user.full_name || 'Student';
+
+            document.getElementById('fullName').textContent =
+                user.full_name || 'Not available';
+
+            document.getElementById('email').textContent =
+                user.email || 'Not available';
+
+            document.getElementById('role').textContent =
+                user.user_role || 'Student';
+
+            document.getElementById('userId').textContent =
+                user.user_id || 'Not available';
+
+            
+               
+const avatar = document.getElementById('avatar');
+
+avatar.textContent = '';
+
+if (user.profile_image) {
+    const img = document.createElement('img');
+
+    img.src = user.profile_image + '?t=' + Date.now();
+    img.alt = 'Profile Picture';
+
+    avatar.appendChild(img);
+} else {
+    avatar.textContent =
+        (user.full_name || 'S').trim().charAt(0).toUpperCase();
+}
+ 
+
+            document.getElementById('message').textContent =
+                'Profile loaded successfully!';
+
+        } catch (error) {
+
+            document.getElementById('message').textContent =
+                error.message;
+
+            document.getElementById('message').style.color = 'red';
+        }
+    }
+
+
+// Edit Profile Button
+document.getElementById('editProfileBtn').addEventListener('click', () => {
+    document.getElementById('editFullName').value =
+        document.getElementById('fullName').textContent.trim();
+
+    document.getElementById('editEmail').value =
+        document.getElementById('email').textContent.trim();
+
+    document.getElementById('editProfileForm').style.display = 'block';
+});
+
+// Cancel Edit
+
+    // Cancel Edit
+    document.getElementById('cancelEditBtn')
+    .addEventListener('click', () => {
+        document.getElementById('editProfileForm')
+            .style.display = 'none';
+    });
+
+
+    // Save Profile
+    document.getElementById('saveProfileBtn')
+    .addEventListener('click', async () => {
+
+        const fullName = document.getElementById('editFullName').value.trim();
+        const email = document.getElementById('editEmail').value.trim();
+        const message = document.getElementById('message');
+
+        if (!fullName || !email) {
+            message.textContent = 'Please fill in all fields.';
+            message.style.color = 'red';
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/profile/update', {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({
+                    full_name: fullName,
+                    email: email
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Update failed.');
+            }
+
+            await loadProfile();
+
+            document.getElementById('editProfileForm')
+                .style.display = 'none';
+
+            message.textContent = 'Profile updated successfully!';
+            message.style.color = 'green';
+
+        } catch (error) {
+            message.textContent = error.message;
+            message.style.color = 'red';
+        }
+    });
+
+
+// Upload Profile Picture
+const photoInput = document.getElementById('profileImageInput');
+const choosePhotoBtn = document.getElementById('choosePhotoBtn');
+const photoMessage = document.getElementById('photoMessage');
+
+choosePhotoBtn.addEventListener('click', () => {
+    photoInput.click();
+});
+
+photoInput.addEventListener('change', async () => {
+    const file = photoInput.files[0];
+
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('profileImage', file);
+
+    try {
+        photoMessage.textContent = 'Uploading...';
+        photoMessage.style.color = 'blue';
+
+        const response = await fetch('/api/profile/photo', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${token}`
+            },
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Upload failed.');
+        }
+
+        photoMessage.textContent = 'Photo uploaded successfully!';
+        photoMessage.style.color = 'green';
+
+        await loadProfile();
+
+    } catch (error) {
+        photoMessage.textContent = error.message;
+        photoMessage.style.color = 'red';
+    }
+});
+
+    loadProfile();
+// Move Student Profile Card
+const profileCard = document.querySelector('.profile-card');
+const dragHandle = document.querySelector('.profile-header');
+
+let dragging = false;
+let startX = 0;
+let startY = 0;
+let currentX = 0;
+let currentY = 0;
+
+dragHandle.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+
+    dragging = true;
+    startX = e.clientX - currentX;
+    startY = e.clientY - currentY;
+
+    dragHandle.setPointerCapture(e.pointerId);
+});
+
+dragHandle.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+
+    currentX = e.clientX - startX;
+    currentY = e.clientY - startY;
+
+    profileCard.style.translate =
+        `${currentX}px ${currentY}px`;
+});
+
+dragHandle.addEventListener('pointerup', () => {
+    dragging = false;
+});
+
+dragHandle.addEventListener('pointercancel', () => {
+    dragging = false;
+});
+
+
+
+</script>
+
+
+</body>
+</html>
+
