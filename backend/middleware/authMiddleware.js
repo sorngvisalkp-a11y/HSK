@@ -1,17 +1,29 @@
 
 const jwt = require('jsonwebtoken');
 
-// Verify JWT Token
+// =====================================
+// VERIFY JWT TOKEN
+// =====================================
 const verifyToken = (req, res, next) => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({
-            message: 'Access denied. Token required.'
+            success: false,
+            message: 'Access denied. Please sign in.'
         });
     }
 
     const token = authHeader.split(' ')[1];
+
+    if (!process.env.JWT_SECRET) {
+        console.error('JWT_SECRET is missing');
+
+        return res.status(500).json({
+            success: false,
+            message: 'Server authentication configuration error.'
+        });
+    }
 
     try {
         const decoded = jwt.verify(
@@ -19,24 +31,45 @@ const verifyToken = (req, res, next) => {
             process.env.JWT_SECRET
         );
 
+        if (!decoded.user_id) {
+            return res.status(401).json({
+                success: false,
+                message: 'Invalid user token.'
+            });
+        }
+
         req.user = decoded;
+
         next();
 
     } catch (error) {
+        console.error('JWT ERROR:', error.message);
+
         return res.status(401).json({
-            message: 'Invalid or expired token.'
+            success: false,
+            message: 'Invalid or expired token. Please sign in again.'
         });
     }
 };
 
-// Check User Role
+// =====================================
+// CHECK USER ROLE
+// =====================================
 const allowRoles = (...allowedRoles) => {
     return (req, res, next) => {
 
-        if (!req.user ||
-            !allowedRoles.includes(req.user.user_role)) {
+        const userRole = String(
+            req.user?.user_role || req.user?.role || ''
+        ).trim().toLowerCase();
+
+        const permittedRoles = allowedRoles.map(
+            role => String(role).trim().toLowerCase()
+        );
+
+        if (!userRole || !permittedRoles.includes(userRole)) {
             return res.status(403).json({
-                message: 'Access forbidden.'
+                success: false,
+                message: 'Access forbidden. Admin permission required.'
             });
         }
 

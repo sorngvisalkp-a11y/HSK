@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>HSK Test Center • QCM</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112c50;--mid:#50647f;--line:#d8e2ef;--blue:#105fc8;--pale:#eff6ff;--shadow:0 5px 18px #102e5a08}
+body{margin:0;background:#f3f7fc;color:var(--ink);font:15px/1.65 'Segoe UI','Noto Sans Khmer','Khmer OS Battambang','Microsoft YaHei',sans-serif}
+.wrap{max-width:1250px;margin:auto;width:94%}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.flex,.brand,.actions{display:flex;align-items:center;gap:12px}
+.bar,.flex{justify-content:space-between}
+.bar{min-height:70px}.brand{font-weight:750;font-size:18px;line-height:1.3}
+.logo{padding:8px;width:40px;height:40px;color:white;background:linear-gradient(145deg,#207ff3,#0c49a6);border-radius:12px}
+a{color:var(--blue);text-decoration:none;font-weight:650}a:hover{text-decoration:underline}
+button,input,textarea,select{font:inherit;color:inherit;background:white;border:1px solid #c8d6e7;border-radius:9px;padding:9px 12px;min-width:0;max-width:100%}
+input:not([type=radio]),textarea,select{width:100%}
+textarea{display:block;resize:vertical;min-height:52px}
+button,select{cursor:pointer}button{font-weight:650;color:var(--blue)}
+button:hover{background:#eaf3ff}button:disabled,fieldset:disabled{opacity:.65;cursor:wait}
+button.primary{color:white;background:var(--blue);border-color:var(--blue)}
+button.primary:hover{background:#084fae}
+:focus-visible{outline:3px solid #5296f0;outline-offset:2px}
+#lang{width:auto;padding:6px 10px}
+.hero{margin:22px 0;display:flex;align-items:center;justify-content:space-between;gap:22px;padding:26px 30px;border-radius:18px;color:white;background-color:#143d77;background-image:linear-gradient(90deg,#092d61fa,#0b4382cf 54%,#0f4b844f),url('../assets/admin-background.webp');background-position:center 47%;background-size:cover}
+h1,h2,p{margin:0}h1{font-size:clamp(22px,3vw,30px);line-height:1.55}h2{font-size:18px}.hero p{color:#dbeeff}.lesson{width:min(47%,500px)}.lesson select{color:var(--ink);border-color:white;margin-top:5px}
+.grid{display:grid;grid-template-columns:minmax(240px,29%) 1fr;gap:20px;align-items:start;margin-bottom:40px}
+.panel{background:white;box-shadow:var(--shadow);border:1px solid #dce6f2;border-radius:16px;min-width:0;overflow:hidden}
+.top{padding:17px 21px;border-bottom:1px solid #e3eaf3;gap:9px;flex-wrap:wrap}
+#count{background:#eaf3ff;color:#145ab6;padding:1px 10px;border-radius:8px}
+#questions{padding:12px;max-height:68vh;overflow:auto}
+#questions button{display:block;text-align:left;width:100%;margin:0 0 9px;padding:12px 14px;color:var(--ink);font-weight:500;overflow-wrap:anywhere}
+#questions button.active{background:var(--pale);border-color:#428cea;color:#124c9e}
+#questions small{display:block;color:var(--mid)}.empty{padding:24px 6px;text-align:center;color:var(--mid)}
+#add,#example{width:calc(100% - 24px);margin:0 12px 12px}
+fieldset{padding:0;border:0;margin:0;min-width:0}.block{padding:19px 22px;border-bottom:1px solid #e5ecf3}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+label{display:block;min-width:0;font-size:14px;font-weight:600}
+label input,label textarea{margin-top:5px;font-weight:400;font-size:15px}
+.help{font-size:14px;color:var(--mid);margin:3px 0 14px}
+.numbers{display:flex;gap:12px}.numbers input{width:91px!important;padding:6px 10px;display:block}
+.answer{display:grid;grid-template-columns:56px 1fr 1fr;gap:10px;align-items:center;padding:11px 12px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#fafcff}
+.answer:has(:checked){background:#edfaf6;border-color:#3eae91}
+.choice{display:flex;align-items:center;gap:7px;cursor:pointer;justify-content:center;font-size:17px}
+.choice input{height:18px;width:18px;margin:0;accent-color:#087961}
+.answer .pair{grid-column:2/4;gap:10px}
+.answer input:not([type=radio]){font-size:14px;padding:8px 10px}
+details{margin-top:13px}summary{cursor:pointer;color:var(--blue);font-weight:600}details .pair{margin-top:10px}
+.foot{padding:16px 22px;gap:16px;flex-wrap:wrap;background:#fbfdff}.foot button{min-width:130px}
+.msg{font-size:14px;color:#076449;overflow-wrap:anywhere;flex:1;min-width:160px}
+.error{color:#ac251e}.notice{border:1px solid #e7c374;background:#fff8e9;padding:12px 16px;border-radius:12px;margin:0 0 14px}
+[hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column;gap:14px;padding:21px}.lesson{width:100%}#questions{max-height:210px}.bar{flex-wrap:wrap;gap:9px;padding:12px 0}.brand{font-size:16px}.actions{font-size:14px}.top,.block,.foot{padding:16px}.hero{margin:14px 0}.grid{gap:14px}}
+@media(max-width:580px){.pair{grid-template-columns:1fr}.answer{grid-template-columns:45px 1fr}.answer .pair{grid-column:2;gap:8px}.answer input:nth-child(3){grid-column:2}.answer{gap:8px;padding:10px 8px}.actions{width:100%;justify-content:space-between}.numbers{width:100%}.numbers label{flex:1}.numbers input{width:100%!important}.foot button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v15c4-1 7-1 10 1 3-2 6-2 10-1V5c-3-1-7-1-10 1v15"/></svg>HSK Test Center</div>
+<div class="actions"><a href="admin-dashboard.html" data-t="back"></a><select id="lang" aria-label="Language"><option value="km">ខ្មែរ</option><option value="en">English</option><option value="zh">中文</option></select></div>
+</div></header>
+<main class="wrap">
+<div class="hero"><div><h1 data-t="title"></h1><p data-t="sub"></p></div><label class="lesson"><span data-t="lesson"></span><select id="lesson" disabled></select></label></div>
+<div class="notice" id="notice" role="alert" hidden><span id="error"></span> <a id="login" href="login.html" data-t="login"></a></div>
+<div class="grid">
+<aside class="panel"><div class="top flex"><h2 data-t="list"></h2><b id="count">–</b></div><div id="questions"></div><button type="button" id="add" data-t="add" disabled></button><button id="example" type="button" hidden data-t="sample"></button></aside>
+<section class="panel">
+<form id="form" autocomplete="off">
+<fieldset id="editor" disabled>
+<div class="top flex"><h2 id="mode"></h2><div class="numbers">
+<label><span data-t="points"></span><input type="number" id="points" min="0" value="1" step="any" required></label>
+<label><span data-t="order"></span><input type="number" id="sort_order" min="1" max="2147483647" step="1" placeholder="—"></label></div></div>
+<div class="block pair">
+<label><span data-t="km"></span> *<textarea id="question_km" lang="km" required rows="2"></textarea></label>
+<label><span data-t="zh"></span><textarea id="question_zh" lang="zh" rows="2"></textarea></label>
+<label><span data-t="py"></span><input id="question_pinyin" lang="zh-Latn"></label>
+<label><span data-t="en"></span><input id="question_en" lang="en"></label>
+</div>
+<div class="block">
+<h2 data-t="answers"></h2><p class="help" data-t="instruction"></p>
+<div id="options"></div>
+<details id="more"><summary data-t="more"></summary><div class="pair">
+<label><span data-t="km"></span><textarea id="explanation_km" lang="km" rows="2"></textarea></label>
+<label><span data-t="en"></span><textarea id="explanation_en" lang="en" rows="2"></textarea></label>
+</div></details>
+</div>
+<div class="foot flex"><span role="status" id="feedback" class="msg"></span><button id="save" class="primary" type="submit" data-t="save"></button></div>
+</fieldset>
+</form>
+</section>
+</div>
+</main>
+<script>
+'use strict';
+const words = {
+ sample:['បំពេញគំរូ Counting Books','Fill Counting Books example','填入数书示例'],
+ draft:['សេចក្តីព្រាង','Draft','草稿'],published:['បានចេញផ្សាយ','Published','已发布'],
+ back:['← ផ្ទាំងគ្រប់គ្រង','← Admin dashboard','← 管理首页'],
+ title:['លំហាត់ជ្រើសរើសចម្លើយ','Multiple-choice exercises','单项选择练习'],
+ sub:['បង្កើត និងកែសំណួរតាមមេរៀន','Create and edit questions by lesson','按课文添加和编辑题目'],
+ login:['ចូលគណនី','Sign in','登录'], lesson:['ជ្រើសរើសមេរៀន','Select a lesson','选择课程'],
+ list:['បញ្ជីសំណួរ','Questions','题目列表'],add:['＋ បន្ថែមសំណួរ','＋ Add question','＋ 添加题目'],
+ create:['សំណួរថ្មី','New question','新建题目'],edit:['កែសំណួរ','Edit question','编辑题目'],
+ points:['ពិន្ទុ','Points','分值'],order:['លំដាប់','Order','排序'],
+ km:['ភាសាខ្មែរ','Khmer','高棉语'],zh:['ភាសាចិន','Chinese','中文'],en:['ភាសាអង់គ្លេស','English','英语'],py:['ភីនអ៊ីន','Pinyin','拼音'],
+ answers:['ជម្រើសចម្លើយ','Answer choices','选项'],instruction:['បំពេញជម្រើសទាំង ៤ រួចជ្រើសរើសចម្លើយត្រឹមត្រូវតែមួយ។','Fill in all four options. Select the circle beside the correct answer.','请填写四个选项并选中唯一正确的答案。'],
+ more:['ការពន្យល់ចម្លើយ','Answer explanation','答案解析'],
+ save:['រក្សាទុកសំណួរ','Save question','保存题目'],saved:['បានរក្សាទុកសំណួរ។','Question saved.','题目已保存。'],
+ empty:['មេរៀននេះមិនទាន់មានសំណួរជ្រើសរើសចម្លើយទេ។','There are no multiple-choice questions in this lesson yet.','本课暂无选择题。'],
+ choose:['ជ្រើសរើសមេរៀនមុនសិន','Choose a lesson to start','请先选择课程'],
+ none:['រកមិនឃើញមេរៀន។','No lessons found.','未找到课程。'],
+ leave:['បោះបង់ការកែប្រែដែលមិនទាន់បានរក្សាទុកឬ?','Discard unsaved changes?','放弃未保存的更改吗？'],
+ publish:['មេរៀននេះបានចេញផ្សាយហើយ។ សិស្សអាចមើលឃើញការកែប្រែនេះ។ បន្តឬ?','This lesson is published. Students may see your changes. Continue?','本课已发布，学生可能看到改动。继续保存吗？'],
+ readonly:['សម្រាប់មើលប៉ុណ្ណោះ','Read only','只读'],
+ missing:['សូមបំពេញជម្រើស','Enter text for option','请填写选项'],
+ auth:['សូមចូលគណនីអ្នកគ្រប់គ្រងជាមុន។','Please sign in with an administrator account.','请使用管理员账户登录。'],
+ denied:['គណនីនេះមិនមានសិទ្ធិគ្រប់គ្រងទេ។','An active admin account is required.','需要有效管理员账户。'],
+ load:['មិនអាចទាញទិន្នន័យបានទេ។ សូមពិនិត្យ Server និង API។','Cannot load data. Check the server and API.','数据加载失败，请检查服务器和接口。'],
+ uncertain:['សូមផ្ទុកទំព័រឡើងវិញ ហើយពិនិត្យបញ្ជីសំណួរមុនពេលរក្សាទុកម្ដងទៀត។','Reload and check the list before trying to save again.','请先刷新页面并检查题目列表，再尝试保存。'],
+ correct:['ចម្លើយត្រឹមត្រូវ','Correct answer','正确答案'],
+ unit:['មេរៀន','Lesson','第'], waiting:['កំពុងទាញទិន្នន័យ…','Loading…','加载中…']
+};
+const $ = id => document.getElementById(id);
+const languages = ['km','en','zh'];
+const fields=['question_zh','question_pinyin','question_en','question_km','explanation_en','explanation_km','points','sort_order'];
+const keys=['zh','km','py','en'];
+const suffix=k=>k==='py'?'pinyin':k;
+const letters=['A','B','C','D'];
+const api='/api/lessons/admin/exercises';
+let lessons=[], items=[], current=null, selected=null, dirty=false, busy=false, ready=false;
+const pref=localStorage.getItem('hskQcmLanguage');
+$('lang').value=languages.includes(pref)?pref:'km';
+const t=k=>words[k][languages.indexOf($('lang').value)];
+const say=(message,bad=false)=>{ $('feedback').textContent=message; $('feedback').classList.toggle('error',bad); };
+const leave=()=>!dirty||confirm(t('leave'));
+const make=(tag,cls)=>{const e=document.createElement(tag); if(cls)e.className=cls; return e};
+for(const l of letters){
+ const row=make('div','answer'), choice=make('label','choice'), radio=make('input'), extra=make('div','pair');
+ radio.type='radio';radio.name='correct';radio.value=l;radio.required=true;radio.id='correct'+l;
+ choice.append(radio,l); row.append(choice);
+ for(const k of keys){
+   const field=make('input'); field.id=l+k; field.lang=k==='py'?'zh-Latn':k;
+   (['zh','km'].includes(k)?row:extra).append(field);
+ }
+ row.append(extra); $('options').append(row);
+}
+function renderLessonList(){
+ $('lesson').replaceChildren(new Option(ready?(lessons.length?t('choose'):t('none')):t('waiting'),''));
+ for(const l of lessons){
+   const num=$('lang').value==='zh'?'第'+l.lesson_number+'课':t('unit')+' '+l.lesson_number;
+   $('lesson').add(new Option('HSK '+l.level_id+' · '+num+' — '+l.title+(['published','draft'].includes(l.status)?' ('+t(l.status)+')':''),String(l.lesson_id)));
+ }
+ $('lesson').value=current?String(current.lesson_id):'';
+}
+function renderList(){
+ const box=$('questions');box.replaceChildren();
+ $('count').textContent=current?items.length:'–';
+ if(!items.length){const el=make('p','empty');el.textContent=current?t('empty'):t('choose');box.append(el);}
+ items.forEach((q,i)=>{
+   const button=make('button',selected===q?'active':'');
+   button.type='button';button.disabled=busy||!q.editable;
+   const meta=make('small');
+   meta.textContent='#'+(i+1)+' · '+q.points+' '+t('points')+(q.editable?'':' · '+t('readonly'));
+   button.append(meta,q['question_'+$('lang').value]||q.question_km||q.question_zh||q.question_en||'…');
+   button.onclick=()=>{if(!busy&&leave())fill(q)};box.append(button);
+ });
+ $('mode').textContent=selected?t('edit'):t('create');
+ $('example').hidden=busy||!!selected||!current||Number(current.lesson_number)!==2||
+     !/^numbers and counting$/i.test(current.title.trim())||items.some(q=>q.question_km===sampleQuestion||q.question_zh===sampleZh);
+}
+function translate(){
+ document.documentElement.lang=$('lang').value;
+ document.title=t('title')+' | HSK Test Center';
+ document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t(el.dataset.t));
+ for(const l of letters){
+   $('correct'+l).setAttribute('aria-label',t('correct')+' '+l);
+   for(const k of keys){$(l+k).placeholder=t(k);$(l+k).setAttribute('aria-label',l+' · '+t(k))}
+ }
+ renderLessonList();renderList();
+}
+$('lang').onchange=()=>{localStorage.setItem('hskQcmLanguage',$('lang').value);translate();say('')};
+function fill(q){
+ $('form').reset(); selected=q;dirty=false;say('');
+ for(const key of fields)$(key).value=q?.[key]??(key==='points'?1:'');
+ $('more').open=!!(q?.explanation_km||q?.explanation_en);
+ if(q) for(const o of q.options){
+    const l=o.option_label;
+    for(const k of keys) $(l+k).value=o['option_'+suffix(k)]??'';
+    $('correct'+l).checked=o.is_correct===true;
+ }
+ renderList();
+}
+function lock(value){
+ busy=value;$('lesson').disabled=value||!ready||!lessons.length;
+ $('lang').disabled=value;
+ $('editor').disabled=$('add').disabled=value||!current;
+ renderList();
+}
+function token(){
+ for(const k of ['hsk_token','token','authToken','accessToken','jwt']){
+    const value=localStorage.getItem(k)||sessionStorage.getItem(k);
+    if(value)return value.replace(/^Bearer\s+/i,'');
+ }
+ return '';
+}
+async function request(path,method='GET',payload){
+ const auth=token();
+ if(!auth)throw new Error(t('auth'));
+ let res, data;
+ try{
+   res=await fetch(api+path,{method,cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+auth,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});
+   data=await res.json();
+ }catch{throw new Error(t(method==='GET'?'load':'uncertain'))}
+ if(res.status===401)throw new Error(t('auth'));
+ if(res.status===403)throw new Error(t('denied'));
+ if(!res.ok||!data.success)throw new Error(data.message||t('load'));
+ return data;
+}
+function notice(msg){
+ $('notice').hidden=!msg;$('error').textContent=msg||'';
+ $('login').hidden=msg!==t('auth')&&msg!==t('denied');
+}
+async function openLesson(value){
+ if(busy)return;
+ if(!leave()){$('lesson').value=current?current.lesson_id:'';return;}
+ lock(true);notice('');
+ try{
+   const data=value?await request('/'+encodeURIComponent(value)):null;
+   current=data?.lesson||null;items=data?.exercises||[];
+   renderLessonList();fill(null);
+   const url=new URL(location.href);
+   if(current)url.searchParams.set('lessonId',current.lesson_id);else url.searchParams.delete('lessonId');
+   history.replaceState(null,'',url);
+ }catch(e){notice(e.message);renderLessonList()}finally{lock(false)}
+}
+$('lesson').onchange=e=>openLesson(e.target.value);
+$('add').onclick=()=>{if(leave()){fill(null);$('question_km').focus()}};
+const sampleQuestion='តាមអត្ថបទ «Counting Books» តើអ្នកនិយាយមានសៀវភៅប៉ុន្មានក្បាល?';
+const sampleZh='根据短文，说话的人有几本书？';
+$('example').onclick=()=>{
+ if(busy||selected||!current||!leave())return;
+ fill(null);
+ $('question_km').value=sampleQuestion;
+ $('question_zh').value=sampleZh;
+ $('question_pinyin').value='Gēnjù duǎnwén, shuōhuà de rén yǒu jǐ běn shū?';
+ $('question_en').value='According to “Counting Books”, how many books does the speaker have?';
+ $('explanation_km').value='ក្នុងប្រយោគ «我有三本书。» ពាក្យ 三 មានន័យថា បី ហើយ 本 ជាពាក្យសម្រាប់រាប់សៀវភៅ។';
+ $('explanation_en').value='In “我有三本书。” 三 means three and 本 is the measure word for books.';
+ const data=[['一本','មួយក្បាល','yì běn','One book'],['两本','ពីរក្បាល','liǎng běn','Two books'],['三本','បីក្បាល','sān běn','Three books'],['四本','បួនក្បាល','sì běn','Four books']];
+ letters.forEach((l,i)=>keys.forEach((k,j)=>$(l+k).value=data[i][j]));
+ $('correctC').checked=true; dirty=true;
+ $('question_km').focus();
+};
+$('form').oninput=()=>{dirty=true;say('')};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+$('form').onsubmit=async e=>{
+ e.preventDefault();
+ if(busy||!current)return;
+ const q={};for(const k of fields)q[k]=$(k).value.trim()||null;
+ if(!q.question_km){$('question_km').focus();return;}
+ q.correct_answer=$('form').elements.correct.value;q.options=[];
+ for(const l of letters){
+   const o={option_label:l};
+   for(const k of keys)o['option_'+suffix(k)]=$(l+k).value.trim()||null;
+   if(!keys.some(k=>o['option_'+suffix(k)])){say(t('missing')+' '+l,true);$(l+'zh').focus();return}
+   q.options.push(o);
+ }
+ if(current.status==='published'&&!confirm(t('publish')))return;
+ if(selected)q.original=selected;
+ lock(true);notice('');say(t('waiting'));
+ try{
+   const path='/'+encodeURIComponent(current.lesson_id)+(selected?'/'+encodeURIComponent(selected.exercise_id):'');
+   const result=await request(path,selected?'PUT':'POST',q);
+   const saved=result.exercise;
+   items=items.filter(row=>row.exercise_id!==saved.exercise_id);
+   items.push(saved);items.sort((a,b)=>a.sort_order-b.sort_order||Number(BigInt(a.exercise_id)-BigInt(b.exercise_id)));
+   fill(saved);say(t('saved'));
+ }catch(err){say(err.message,true)}finally{lock(false)}
+};
+async function init(){
+ translate();lock(true);
+ try{
+   const result=await request('/');lessons=result.lessons;ready=true;renderLessonList();
+ }catch(e){notice(e.message)}finally{lock(false)}
+ const target=new URLSearchParams(location.search).get('lessonId');
+ if(target&&lessons.some(l=>String(l.lesson_id)===target))await openLesson(target);
+}
+init();
+</script>
+</body>
+</html>

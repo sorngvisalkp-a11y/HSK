@@ -1,0 +1,1831 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HSK Learning Center</title>
+
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7/dist/hanzi-writer.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+
+:root{
+    --primary:#1746a2;
+    --primary-dark:#10377f;
+    --primary-light:#eaf2ff;
+    --accent:#38bdf8;
+    --ink:#172033;
+    --muted:#64748b;
+    --line:#e5eaf2;
+    --surface:#ffffff;
+    --surface-soft:#f7faff;
+    --success:#16a765;
+    --shadow-sm:0 4px 14px rgba(22,54,103,.06);
+    --shadow-md:0 12px 32px rgba(22,54,103,.09);
+    --shadow-lg:0 20px 48px rgba(22,54,103,.13);
+    --radius:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+    font-family:Inter,"Noto Sans Khmer","Noto Sans SC",Arial,sans-serif;
+    background:
+        radial-gradient(ellipse at 8% 0%,rgba(56,189,248,.12),transparent 32%),
+        radial-gradient(ellipse at 96% 18%,rgba(23,70,162,.07),transparent 28%),
+        #f4f8ff;
+    color:var(--ink);
+    line-height:1.65;
+    min-height:100vh;
+}
+button{font-family:inherit;cursor:pointer;transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+button:focus-visible,a:focus-visible,input:focus-visible{
+    outline:3px solid rgba(56,189,248,.55);
+    outline-offset:3px;
+}
+header{
+    position:relative;
+    overflow:hidden;
+    background:linear-gradient(112deg,#0b2e68 0%,#1746a2 55%,#2876c8 100%);
+    color:white;
+    padding:17px max(5%,calc((100% - 1450px)/2));
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    box-shadow:0 8px 25px rgba(10,43,99,.16);
+}
+header:after{
+    content:"";
+    position:absolute;
+    width:360px;height:180px;
+    right:12%;top:-118px;
+    border:1px solid rgba(255,255,255,.13);
+    border-radius:50%;
+    box-shadow:0 0 0 24px rgba(255,255,255,.035),0 0 0 52px rgba(255,255,255,.025);
+    pointer-events:none;
+}
+.brand{
+    position:relative;z-index:1;
+    display:flex;align-items:center;gap:10px;
+    font-size:21px;font-weight:800;letter-spacing:-.45px;
+}
+header a{color:white;text-decoration:none}
+header a:last-child{
+    position:relative;z-index:1;
+    padding:9px 15px;
+    border:1px solid rgba(255,255,255,.25);
+    border-radius:999px;
+    background:rgba(255,255,255,.10);
+    font-size:13px;font-weight:700;
+    transition:background .2s ease,transform .2s ease;
+}
+header a:last-child:hover{background:rgba(255,255,255,.2);transform:translateY(-1px)}
+.page{max-width:1490px;margin:auto;padding:30px 24px 38px}
+.breadcrumb{
+    display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+    margin-bottom:22px;color:#71819a;font-size:13px;font-weight:500;
+}
+.breadcrumb a{color:var(--primary);text-decoration:none;font-weight:700}
+.breadcrumb a:hover{text-decoration:underline}
+.message{
+    padding:13px 16px;margin-bottom:18px;
+    color:var(--muted);background:rgba(255,255,255,.8);
+    border:1px solid var(--line);border-radius:12px;
+}
+.hidden{display:none!important}
+.lesson-heading{
+    display:grid;grid-template-columns:minmax(0,1fr) 350px;
+    gap:22px;align-items:stretch;margin-bottom:24px;
+}
+.heading-main{
+    position:relative;overflow:hidden;
+    display:flex;align-items:center;gap:20px;
+    min-height:150px;padding:25px 28px;
+    border:1px solid #dce8f8;border-radius:var(--radius);
+    background:linear-gradient(115deg,#fff 0%,#f5f9ff 66%,#e9f4ff 100%);
+    box-shadow:var(--shadow-sm);
+}
+.heading-main:after{
+    content:"";position:absolute;width:230px;height:230px;
+    right:-65px;bottom:-160px;border-radius:50%;
+    border:1px solid rgba(23,70,162,.10);
+    box-shadow:0 0 0 20px rgba(23,70,162,.035),0 0 0 42px rgba(23,70,162,.025);
+    pointer-events:none;
+}
+.level-badge{
+    position:relative;z-index:1;flex:0 0 auto;
+    display:grid;place-items:center;
+    min-width:82px;min-height:82px;padding:13px;
+    color:white;
+    background:linear-gradient(145deg,#2876d4,#123e91);
+    border-radius:20px;font-size:21px;font-weight:800;
+    box-shadow:0 10px 22px rgba(23,70,162,.22);
+}
+.heading-text{position:relative;z-index:1;min-width:0}
+.heading-text h1{font-size:clamp(22px,2.3vw,29px);line-height:1.3;color:#153f89;margin-bottom:8px;letter-spacing:-.6px}
+.heading-text p{color:#60718b;line-height:1.8}
+.time{margin-top:9px;color:#64748b;font-size:13px;font-weight:600}
+.progress-card{
+    display:flex;flex-direction:column;justify-content:center;
+    background:rgba(255,255,255,.94);padding:22px;
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow-sm);
+}
+.progress-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:13px;font-size:13px;font-weight:700;color:#475569}
+.progress-number{font-size:25px;color:var(--primary);font-weight:800}
+.progress-track{height:10px;background:#e8eef8;border-radius:30px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#1746a2,#38bdf8);border-radius:30px;transition:width .35s ease}
+.progress-caption{font-size:12px;color:var(--muted);margin-top:10px}
+.course-list-view{display:none}
+.course-header,.course-card,.sidebar,.learning-panel{
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+}
+.course-header{position:relative;overflow:hidden;padding:25px 27px;margin-bottom:20px;box-shadow:var(--shadow-sm)}
+.course-header:after{
+    content:"";position:absolute;right:-30px;top:-95px;width:230px;height:230px;
+    border-radius:50%;background:linear-gradient(145deg,rgba(56,189,248,.12),rgba(23,70,162,.025));
+}
+.course-header h2{position:relative;z-index:1;color:#1746a2;margin-bottom:5px;font-size:23px}
+.course-header p{position:relative;z-index:1;color:var(--muted)}
+.course-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.course-card{
+    position:relative;padding:23px;
+    box-shadow:var(--shadow-sm);
+    transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+}
+.course-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md);border-color:#c9dcf7}
+.course-card h3{color:#1746a2;margin:13px 0;font-size:18px;line-height:1.5}
+.course-card p{color:var(--muted);line-height:1.8;margin-bottom:9px;font-size:14px}
+.course-card button{margin-top:14px}
+.learning-layout{display:grid;grid-template-columns:285px minmax(0,1fr);gap:22px;align-items:start}
+.sidebar{
+    position:sticky;top:18px;padding:19px;
+    box-shadow:var(--shadow-sm);
+}
+.sidebar h2{font-size:17px;color:#173f86;margin:3px 5px 17px;letter-spacing:-.2px}
+.step-list{display:flex;flex-direction:column;gap:7px}
+.step-button{
+    display:flex;align-items:center;gap:11px;width:100%;
+    padding:12px 11px;border:1px solid transparent;border-radius:12px;
+    background:transparent;text-align:left;color:#334766;
+}
+.step-button:hover{background:#f1f6ff;border-color:#e3edfc}
+.step-button.active{
+    background:linear-gradient(110deg,#1746a2,#2464bd);
+    color:white;box-shadow:0 7px 16px rgba(23,70,162,.18);
+}
+.step-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#f0f5fd;font-size:18px}
+.step-button.active .step-icon{background:rgba(255,255,255,.16)}
+.step-label{font-weight:700;font-size:13px;line-height:1.4}
+.step-subtitle{display:block;font-size:11px;margin-top:4px;opacity:.76;line-height:1.5}
+.step-check{margin-left:auto;font-weight:800}
+.sidebar-summary{
+    margin-top:19px;background:linear-gradient(145deg,#edf5ff,#f7fbff);
+    padding:16px;border:1px solid #e0ebfa;border-radius:13px;
+    line-height:2;color:#31588f;font-size:12px;
+}
+.sidebar-summary strong{font-size:14px;color:#1746a2}
+.learning-panel{overflow:hidden;min-width:0;box-shadow:var(--shadow-sm)}
+.panel-heading{
+    background:linear-gradient(100deg,#edf4ff,#f7fbff);
+    padding:17px 23px;display:flex;justify-content:space-between;align-items:center;gap:12px;
+    border-bottom:1px solid #e4edf9;
+}
+.panel-heading h2{display:flex;align-items:center;gap:10px;color:#1746a2;font-size:18px;letter-spacing:-.2px}
+.panel-icon{font-size:22px}
+.panel-counter{
+    background:white;color:#1746a2;padding:7px 12px;
+    border:1px solid #dce8f8;border-radius:999px;
+    font-size:11px;font-weight:800;white-space:nowrap;
+}
+.panel-body{padding:25px;min-height:410px}
+.content-card{
+    background:white;border:1px solid var(--line);border-radius:15px;
+    padding:23px;margin-bottom:18px;box-shadow:0 3px 12px rgba(22,54,103,.035);
+}
+.content-card h3{color:#1746a2;margin-bottom:13px;font-size:17px;line-height:1.55}
+.content-card p{color:#64748b;line-height:1.9;margin:8px 0;font-size:14px}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}
+.info-box{
+    padding:17px;background:linear-gradient(145deg,#f8fbff,#f2f7ff);
+    border:1px solid #e4edf9;border-radius:12px;color:#52647c;font-size:14px;
+}
+.info-box strong{display:block;color:#1746a2;margin-bottom:6px;font-size:12px}
+.language-block{padding:14px 0;border-bottom:1px solid #edf1f7;line-height:1.9}
+.language-block:last-child{border-bottom:0}
+.language-label{display:block;color:#1746a2;font-size:12px;font-weight:800;margin-bottom:5px}
+.language-value{color:#52647c;overflow-wrap:anywhere}
+.chinese{font-family:"Noto Sans SC","Noto Serif CJK SC","SimSun",serif;font-size:32px;color:#172033}
+.character-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.character-box,.writer-box{
+    border:1px solid #e1eaf6;border-radius:15px;padding:21px;
+    text-align:center;background:linear-gradient(145deg,#fbfdff,#f3f7fd);
+}
+.character-big{font-family:"Noto Sans SC","Noto Serif CJK SC",serif;font-size:clamp(82px,9vw,112px);margin:15px 0;color:#173f86;line-height:1.35}
+#writerTarget{width:210px;height:210px;margin:12px auto}
+.character-controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:13px}
+.small-button{
+    background:#edf4ff;color:#1746a2;border:1px solid #d5e3fa;
+    border-radius:10px;padding:10px 14px;font-weight:700;
+}
+.small-button:hover{background:#dfeeff;transform:translateY(-1px)}
+.word-image{width:100%;height:200px;object-fit:cover;border-radius:14px;background:#eaf2ff}
+.image-placeholder{height:200px;background:linear-gradient(145deg,#eaf2ff,#f5f9ff);display:grid;place-items:center;font-size:58px;border-radius:14px}
+.vocabulary-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+.word-main{text-align:center;background:linear-gradient(145deg,#f1f6ff,#f9fbff);padding:24px;border:1px solid #e2ebf8;border-radius:14px}
+.word-main .chinese{font-size:clamp(48px,6vw,68px);margin:12px 0}
+.word-main p{font-size:12px}
+.word-detail{padding:15px 5px;border-bottom:1px solid #edf1f7;line-height:1.9;color:#52647c}
+.word-detail:last-child{border-bottom:0}
+.word-detail strong{color:#1746a2;display:block;font-size:12px;margin-bottom:3px}
+.audio-button{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:linear-gradient(110deg,#1746a2,#2368c5);color:white;
+    border:0;border-radius:11px;padding:11px 17px;font-size:14px;font-weight:700;
+    box-shadow:0 5px 13px rgba(23,70,162,.16);
+}
+.audio-button:hover{background:#10377f;transform:translateY(-1px);box-shadow:0 8px 17px rgba(23,70,162,.22)}
+.example-card,.sentence-card,.grammar-card,.question-card{
+    padding:21px;background:#f8fbff;border:1px solid #e1eaf6;
+    border-radius:14px;margin-bottom:16px;
+}
+.example-card h3,.grammar-card h3{color:#1746a2;margin-bottom:12px;font-size:16px}
+.sentence-chinese{font-family:"Noto Sans SC","Noto Serif CJK SC",serif;font-size:clamp(25px,3vw,33px);font-weight:700;margin:13px 0;color:#172d50;line-height:1.65}
+.sentence-pinyin{color:#58708f;font-size:16px;margin:9px 0}
+.translation{line-height:1.9;color:#334155;margin-top:11px;font-size:14px}
+.question-card h3{color:#1746a2;margin-bottom:12px;font-size:16px}
+.option-row{
+    display:flex;gap:11px;padding:13px 14px;margin-top:9px;
+    background:white;border:1px solid #e4eaf3;border-radius:11px;
+    cursor:pointer;line-height:1.75;color:#334155;font-size:14px;
+    transition:background .18s ease,border-color .18s ease;
+}
+.option-row input{accent-color:#1746a2;margin-top:5px;flex:0 0 auto}
+.option-row:hover{background:#f0f6ff;border-color:#bfd5f5}
+.option-row:has(input:checked){background:#edf5ff;border-color:#8fb5eb}
+.navigation{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:18px 23px;border-top:1px solid #edf1f7;background:#fcfdff;
+}
+.primary-button,.secondary-button{padding:12px 20px;border-radius:10px;font-size:13px;font-weight:800}
+.primary-button{
+    background:linear-gradient(110deg,#1746a2,#2368c5);color:white;border:1px solid #1746a2;
+    box-shadow:0 5px 13px rgba(23,70,162,.13);
+}
+.primary-button:hover{background:#10377f;transform:translateY(-1px);box-shadow:0 8px 18px rgba(23,70,162,.2)}
+.secondary-button{background:white;color:#1746a2;border:1px solid #cbdaf0}
+.secondary-button:hover{background:#edf4ff;border-color:#a9c5eb}
+.primary-button:disabled,.secondary-button:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.empty{
+    padding:26px;background:#f7faff;border:1px dashed #cbd9eb;
+    color:#64748b;text-align:center;border-radius:12px;font-size:14px;
+}
+.result{padding:19px;background:#eaf8ef;border:1px solid #bce9cb;border-radius:12px;color:#166534;line-height:1.9}
+footer{text-align:center;color:#8492a8;padding:25px 15px;font-size:12px}
+.character-language-picker{position:relative}
+.panel-heading-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.character-language-toggle{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:9px 13px;background:white;color:#1746a2;
+    border:1px solid #d5e3f6;border-radius:10px;font-size:13px;font-weight:800;
+    cursor:pointer;white-space:nowrap;
+}
+.character-language-toggle:hover{background:#eaf2ff;border-color:#b9d0f1}
+.character-language-menu{
+    position:absolute;top:calc(100% + 8px);right:0;min-width:185px;
+    padding:6px;background:white;border:1px solid #dfe7f2;border-radius:12px;
+    box-shadow:0 12px 30px rgba(15,35,70,.15);z-index:100;
+}
+.character-language-menu button{
+    width:100%;display:block;padding:12px;border:0;background:white;color:#10264d;
+    text-align:left;border-radius:8px;cursor:pointer;
+}
+.character-language-menu button:hover{background:#eaf2ff;color:#06469b}
+.character-info-row{padding:13px 0;border-bottom:1px solid #e5ebf4}
+.character-info-label{display:block;color:#64748b;font-size:12px;font-weight:800;margin-bottom:7px}
+.character-info-value{color:#10264d;font-size:19px;font-weight:700;overflow-wrap:anywhere}
+.character-pinyin{color:#2563eb;font-size:25px;font-weight:700}
+.character-language-card{
+    margin-top:16px;padding:16px;background:#f8fbff;
+    border:1px solid #e2eaf5;border-radius:12px;text-align:left;
+}
+@media(max-width:1050px){
+    .lesson-heading{grid-template-columns:1fr}
+    .learning-layout{grid-template-columns:1fr}
+    .sidebar{position:static}
+    .step-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+    header{padding:14px 18px}
+    .page{padding:20px 15px 28px}
+    .panel-heading{padding:15px 17px}
+    .panel-body{padding:17px}
+    .content-card{padding:18px}
+    .panel-heading-actions{gap:6px}
+    .character-language-toggle{padding:8px 10px;font-size:12px}
+}
+@media(max-width:600px){
+    .page{padding:15px 10px 24px}
+    header{padding:13px 12px}
+    .brand{font-size:16px;letter-spacing:-.3px}
+    header a:last-child{padding:8px 10px;font-size:11px}
+    .breadcrumb{font-size:11px;margin-bottom:15px}
+    .heading-main{align-items:flex-start;padding:19px 16px;gap:13px}
+    .heading-text h1{font-size:20px}
+    .heading-text p{font-size:13px}
+    .level-badge{min-width:62px;min-height:62px;border-radius:15px;font-size:16px;padding:10px}
+    .progress-card{padding:17px}
+    .step-list,.course-grid,.info-grid,.character-layout,.vocabulary-layout{grid-template-columns:1fr}
+    .step-button{padding:11px 10px}
+    .panel-body{padding:12px}
+    .panel-heading{align-items:flex-start;flex-wrap:wrap}
+    .panel-heading h2{font-size:16px}
+    .panel-heading-actions{width:100%;justify-content:space-between}
+    .navigation{padding:12px}
+    .primary-button,.secondary-button{padding:11px 13px;font-size:12px}
+    .chinese{font-size:25px}
+    .character-big{font-size:82px}
+    #writerTarget{max-width:100%}
+    .word-image,.image-placeholder{height:175px}
+    .sentence-chinese{font-size:25px}
+    .course-card{padding:18px}
+}
+@media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
+/* Modern lesson navigation – visual presentation only */
+.learning-layout{grid-template-columns:310px minmax(0,1fr);gap:24px}
+.learning-layout>.sidebar{background:linear-gradient(160deg,#09275b 0%,#103c80 62%,#174d9d 100%);color:#fff;border:1px solid #103c80;border-radius:22px;padding:20px 16px;box-shadow:0 14px 35px rgba(12,44,92,.17)}
+.lesson-sidebar-head{display:flex;align-items:center;gap:12px;padding:4px 4px 21px;margin-bottom:16px;border-bottom:1px solid rgba(255,255,255,.18)}
+.lesson-sidebar-mark{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #ffffff35;border-radius:12px;background:#ffffff14;color:#cfe9ff}
+.lesson-sidebar-mark svg{width:25px;height:25px}
+.lesson-sidebar-head>div{min-width:0}
+.lesson-sidebar-head h2{font-size:19px;font-weight:800;color:#fff;margin:0;line-height:1.5;letter-spacing:0}
+.lesson-sidebar-head p{font-size:12px;color:#c4d9f6;margin-top:3px;line-height:1.5}
+.sidebar .step-list{gap:7px}
+.sidebar .step-button{position:relative;min-height:60px;padding:10px 12px;gap:11px;border:1px solid transparent;border-radius:12px;background:transparent;color:#e7f1ff;box-shadow:none;align-items:center}
+.sidebar .step-button:hover{background:#ffffff14;border-color:#ffffff24;transform:translateX(2px)}
+.sidebar .step-button.active{background:#f5f9ff;color:#1746a2;border-color:#d9e8fc;box-shadow:0 6px 16px #00194035}
+.sidebar .step-button.active:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:5px;background:#3989ed}
+.sidebar .step-icon{display:grid;place-items:center;flex:0 0 26px;width:26px;height:30px;border:0;border-radius:0;background:none;color:#d4e7ff}
+.sidebar .step-button.active .step-icon{background:none;color:#1746a2}
+.sidebar .step-label{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;line-height:1.7;flex:1;min-width:0;overflow-wrap:anywhere}
+.step-number{font-size:11px;opacity:.72;font-weight:600;font-variant-numeric:tabular-nums}
+.sidebar .step-check{color:#86efac;font-size:15px;flex:0 0 auto}
+.sidebar .step-button.active .step-check{color:#16803b}
+.sidebar .sidebar-summary{margin:20px 0 0;padding:14px;background:#ffffff10;border:1px solid #ffffff28;color:#e3efff;border-radius:14px;font-size:13px;line-height:1.7}
+.lesson-summary-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid #ffffff22}
+.sidebar .lesson-summary-head strong{color:#fff;background:#ffffff20;border-radius:7px;padding:4px 8px;white-space:nowrap;font-size:13px}
+.lesson-summary-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0}
+.sidebar .lesson-summary-row strong{color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+@media(max-width:1050px){.learning-layout{grid-template-columns:1fr}.sidebar .step-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.learning-layout>.sidebar{position:static}}
+@media(max-width:600px){.sidebar .step-list{grid-template-columns:1fr}.learning-layout>.sidebar{padding:16px 12px}.sidebar .step-button{min-height:52px}.sidebar .step-label{font-size:15px}}
+
+.sidebar .step-number{display:none!important}
+.progress-save-status{font-size:12px;color:#166534;margin-top:8px;line-height:1.5}
+.progress-save-status.warning{color:#9a3412}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="dashboard.html" class="brand">🎓 HSK Learning Center</a>
+    <a href="dashboard.html" style="color:white;text-decoration:none">← Dashboard</a>
+</header>
+
+<main class="page">
+
+    <div class="breadcrumb">
+        <a href="dashboard.html">Home</a> ›
+        <span id="breadcrumbLevel">HSK Levels</span> ›
+        <span id="breadcrumbLesson">Courses</span>
+    </div>
+
+    <div class="message" id="pageMessage">Loading...</div>
+
+    <!-- LESSON HEADER -->
+    <section id="lessonHeading" class="lesson-heading hidden">
+        <div class="heading-main">
+            <div class="level-badge" id="levelBadge">HSK 1</div>
+            <div class="heading-text">
+                <h1 id="lessonTitle">Lesson Title</h1>
+                <p id="lessonDescription"></p>
+                <div class="time">◷ <span id="lessonTime">30</span> minutes</div>
+            </div>
+        </div>
+
+        <div class="progress-card">
+            <div class="progress-top">
+                <span>Learning Progress</span>
+                <span class="progress-number" id="progressNumber">0%</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="progress-caption" id="progressCaption">Start learning</p>
+            <p class="progress-save-status" id="progressSaveStatus" role="status"></p>
+        </div>
+    </section>
+
+    <!-- COURSE LIST -->
+    <section id="courseListView" class="course-list-view">
+        <div class="course-header">
+            <h2 id="courseTitle">HSK Courses</h2>
+            <p id="courseDescription">Choose a lesson to begin learning.</p>
+        </div>
+        <div class="course-grid" id="courseGrid"></div>
+    </section>
+
+    <!-- LEARNING VIEW -->
+    <section id="learningView" class="learning-layout hidden">
+
+        <aside class="sidebar" aria-labelledby="lessonContentsTitle">
+            <div class="lesson-sidebar-head">
+                <span class="lesson-sidebar-mark"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4c3-1 6-.5 9 2 3-2.5 6-3 9-2v15c-3-1-6-.5-9 2-3-2.5-6-3-9-2z"/></svg></span>
+                <div><h2 id="lessonContentsTitle" data-lesson-nav="title">Lesson Contents</h2><p data-lesson-nav="subtitle">Your learning path</p></div>
+            </div>
+            <div class="step-list" id="stepList">
+                <button type="button" class="step-button active" data-step="0">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg></span>
+                    <span class="step-label"><span class="step-number">01</span><span data-lesson-nav="step0">Overview</span></span>
+                    <span class="step-check"></span>
+                </button>
+                <button type="button" class="step-button" data-step="1">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span>
+                    <span class="step-label"><span class="step-number">02</span><span data-lesson-nav="step1">Objectives</span></span>
+                    <span class="step-check"></span>
+                </button>
+                <button type="button" class="step-button" data-step="2">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m13.5 6.5 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20ZM13 20h7"/></svg></span>
+                    <span class="step-label"><span class="step-number">03</span><span data-lesson-nav="step2">Characters</span></span>
+                    <span class="step-check"></span>
+                </button>
+                <button type="button" class="step-button" data-step="3">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v15M3 4c3-1 6-.5 9 2 3-2.5 6-3 9-2v15c-3-1-6-.5-9 2-3-2.5-6-3-9-2z"/></svg></span>
+                    <span class="step-label"><span class="step-number">04</span><span data-lesson-nav="step3">Vocabulary</span></span>
+                    <span class="step-check"></span>
+                </button>
+                <button type="button" class="step-button" data-step="4">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg></span>
+                    <span class="step-label"><span class="step-number">05</span><span data-lesson-nav="step4">Grammar</span></span>
+                    <span class="step-check"></span>
+                </button>
+                <button type="button" class="step-button" data-step="5">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.8-3.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8M8 14h5"/></svg></span>
+                    <span class="step-label"><span class="step-number">06</span><span data-lesson-nav="step5">Examples</span></span>
+                    <span class="step-check"></span>
+                </button>
+                <button type="button" class="step-button" data-step="6">
+                    <span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m8 12 1.5 1.5L12 11m-4 6 1.5 1.5L12 16m2-3h2m-2 5h2"/></svg></span>
+                    <span class="step-label"><span class="step-number">07</span><span data-lesson-nav="step6">Exercises</span></span>
+                    <span class="step-check"></span>
+                </button>
+            </div>
+            <div class="sidebar-summary">
+                <div class="lesson-summary-head"><span data-lesson-nav="summary">Lesson summary</span><strong id="summaryLevel">HSK 1</strong></div>
+                <div class="lesson-summary-row"><span data-lesson-nav="vocabulary">Vocabulary</span><strong id="summaryVocabulary">0</strong></div>
+                <div class="lesson-summary-row"><span data-lesson-nav="exercises">Exercises</span><strong id="summaryExercises">0</strong></div>
+                <div class="lesson-summary-row"><span data-lesson-nav="sections">Sections</span><strong>7</strong></div>
+            </div>
+        </aside>
+
+        <section class="learning-panel">
+
+         
+<div class="panel-heading">
+
+    <h2>
+        <span id="panelIcon">✍️</span>
+        <span id="panelTitle">Overview</span>
+    </h2>
+
+    <div class="panel-heading-actions">
+
+        <button
+            type="button"
+            class="character-language-toggle"
+            id="characterLanguageToggle">
+            🌐 <span id="characterLanguageLabel">中文</span>
+        </button>
+
+        <span class="panel-counter" id="panelCounter">
+            1 / 7
+        </span>
+
+    </div>
+
+</div>
+  
+
+            <div class="panel-body" id="lessonStage"></div>
+
+            <div class="navigation">
+                <button class="secondary-button" id="previousButton">← Previous</button>
+                <button class="primary-button" id="nextButton">Next →</button>
+            </div>
+
+        </section>
+    </section>
+
+</main>
+
+<footer>© 2026 HSK Test Center. All Rights Reserved.</footer>
+
+<script>
+/* ===================================
+   CONFIGURATION
+=================================== */
+
+const API_URL='http://localhost:5000/api';
+const token=localStorage.getItem('hsk_token');
+
+const params=new URLSearchParams(location.search);
+const lessonId=params.get('id');
+const levelId=params.get('level_id');
+
+const STEP_NAMES=[
+    'Overview',
+    'Objectives',
+    'Characters',
+    'Vocabulary',
+    'Grammar',
+    'Examples',
+    'Exercises'
+];
+
+const STEP_ICONS=['📘','🎯','✍️','📖','📚','💬','📝'];
+
+let lesson={};
+let sections=[];
+let vocabulary=[];
+let grammar=[];
+let exercises=[];
+let examples=[];
+
+let currentStep=0;
+let characterIndex=0;
+let vocabularyIndex=0;
+let exampleIndex=0;
+
+let completedSteps=new Set();
+// Track each Chinese character only after the student finishes its practice quiz.
+let practicedCharacters=new Set();
+let selectedAnswers={};
+let testSubmitted=false;
+let writerInstance=null;
+let progressStorageKey=null;
+let furthestVocabulary=0;
+let furthestExample=0;
+let progressRestored=false;
+
+function progressStatus(ok, text){
+    const el=byId('progressSaveStatus');
+    if(!el)return;
+    el.classList.toggle('warning',!ok);
+    let lang='en';
+    try{lang=localStorage.getItem('hsk_ui_language')||'en';}catch(_){}
+    const labels={en:{saved:'Progress saved on this browser',unavailable:'Progress cannot be saved on this browser'},km:{saved:'បានរក្សាទុកវឌ្ឍនភាពក្នុងកម្មវិធីរុករកនេះ',unavailable:'មិនអាចរក្សាទុកវឌ្ឍនភាពក្នុងកម្មវិធីរុករកនេះបានទេ'},zh:{saved:'学习进度已保存在此浏览器',unavailable:'此浏览器无法保存学习进度'}};
+    const words=labels[lang]||labels.en;
+    el.textContent=words[text]||words.unavailable;
+}
+
+function progressIndex(value, length){
+    return Number.isInteger(value)?Math.max(0,Math.min(value,Math.max(0,length-1))):0;
+}
+
+function restoreLessonProgress(profile,id){
+    const user=profile?.user||profile?.data?.user||{};
+    const account=user.user_id??user.id??user.email;
+    progressStorageKey=account!==undefined&&account!==null&&String(account).trim()!==''
+        ? 'hsk_lesson_progress_v1:'+encodeURIComponent(String(account))+':'+encodeURIComponent(String(id)) : null;
+    progressRestored=true;
+    furthestVocabulary=0;
+    furthestExample=0;
+    if(!progressStorageKey){progressStatus(false,'unavailable');return;}
+    let saved;
+    try{saved=JSON.parse(localStorage.getItem(progressStorageKey)||'null');}
+    catch(_){progressStatus(false,'unavailable');return;}
+    if(!saved||saved.version!==1)return;
+    currentStep=progressIndex(saved.currentStep,STEP_NAMES.length);
+    characterIndex=progressIndex(saved.characterIndex,characters().length);
+    vocabularyIndex=progressIndex(saved.vocabularyIndex,vocabulary.length);
+    exampleIndex=progressIndex(saved.exampleIndex,examples.length);
+    furthestVocabulary=Math.max(vocabularyIndex,progressIndex(saved.furthestVocabulary,vocabulary.length));
+    furthestExample=Math.max(exampleIndex,progressIndex(saved.furthestExample,examples.length));
+    completedSteps=new Set(arr(saved.completedSteps).filter(n=>Number.isInteger(n)&&n>=0&&n<STEP_NAMES.length));
+    practicedCharacters=new Set(arr(saved.practicedCharacters).filter(c=>characters().includes(c)));
+    selectedAnswers={};
+    if(saved.selectedAnswers&&typeof saved.selectedAnswers==='object'){
+        exercises.forEach((exercise,index)=>{
+            const answer=saved.selectedAnswers[index];
+            if(answer!==undefined&&arr(exercise.options).some((option,i)=>String(val(option,['option_id'],i))===String(answer))){
+                selectedAnswers[index]=String(answer);
+            }
+        });
+    }
+    testSubmitted=saved.testSubmitted===true;
+    if(testSubmitted){for(let i=0;i<STEP_NAMES.length;i++)completedSteps.add(i);}
+    else if(characters().length&&practicedCharacters.size<characters().length){completedSteps.delete(2);}
+}
+
+function saveLessonProgress(){
+    if(!progressRestored)return;
+    if(!progressStorageKey){progressStatus(false,'unavailable');return;}
+    try{
+        localStorage.setItem(progressStorageKey,JSON.stringify({
+            version:1,currentStep,characterIndex,vocabularyIndex,exampleIndex,
+            furthestVocabulary,furthestExample,completedSteps:[...completedSteps],
+            practicedCharacters:[...practicedCharacters],selectedAnswers,testSubmitted,
+            updatedAt:new Date().toISOString()
+        }));
+        progressStatus(true,'saved');
+    }catch(_){progressStatus(false,'unavailable');}
+}
+
+/* ===================================
+   HELPERS
+=================================== */
+
+function byId(id){
+    return document.getElementById(id);
+}
+
+function escapeHTML(value){
+    return String(value??'').replace(/[&<>"']/g,c=>({
+        '&':'&amp;',
+        '<':'&lt;',
+        '>':'&gt;',
+        '"':'&quot;',
+        "'":'&#39;'
+    })[c]);
+}
+
+function arr(value){
+    return Array.isArray(value)?value:[];
+}
+
+function val(object,keys,fallback=''){
+    for(const key of keys){
+        if(object && object[key]!==undefined &&
+           object[key]!==null && String(object[key]).trim()!==''){
+            return object[key];
+        }
+    }
+    return fallback;
+}
+
+function getArray(data,key){
+    if(Array.isArray(data))return data;
+    if(Array.isArray(data?.[key]))return data[key];
+    if(Array.isArray(data?.data?.[key]))return data.data[key];
+    return [];
+}
+
+function assetURL(url){
+    if(!url)return '';
+    if(/^https?:\/\//i.test(url))return url;
+    return 'http://localhost:5000'+(url.startsWith('/')?url:'/'+url);
+}
+
+function showMessage(message,error=false){
+    byId('pageMessage').textContent=message;
+    byId('pageMessage').style.color=error?'#dc2626':'#64748b';
+    byId('pageMessage').classList.remove('hidden');
+}
+
+function hideMessage(){
+    byId('pageMessage').classList.add('hidden');
+}
+
+async function fetchAPI(endpoint){
+    const response=await fetch(API_URL+endpoint,{
+        method:'GET',
+        headers:{
+            Authorization:`Bearer ${token}`
+        },
+        cache:'no-store'
+    });
+
+    const data=await response.json().catch(()=>({}));
+
+    if(response.status===401){
+        localStorage.removeItem('hsk_token');
+        localStorage.removeItem('hsk_user');
+        location.replace('login.html');
+        throw new Error('Session expired. Please login again.');
+    }
+
+    if(!response.ok){
+        throw new Error(data.message||'API request failed.');
+    }
+
+    return data;
+}
+
+/* ===================================
+   FIELD MAPPING
+=================================== */
+
+function getWord(item){
+    return val(item,[
+        'word_zh','vocabulary_zh','chinese_word',
+        'word_chinese','word','term','hanzi','character'
+    ]);
+}
+
+function getPinyin(item){
+    return val(item,['word_pinyin','pinyin','pronunciation']);
+}
+
+function getEnglish(item){
+    return val(item,[
+        'word_en','english','meaning_en',
+        'translation_en','english_meaning'
+    ]);
+}
+
+function getKhmer(item){
+    return val(item,[
+        'word_km','khmer','meaning_km',
+        'translation_km','khmer_meaning'
+    ]);
+}
+
+function getChinese(item){
+    return val(item,[
+        'content_zh','sentence_zh','example_zh',
+        'text_zh','chinese','question_zh'
+    ]);
+}
+
+function getPinyinText(item){
+    return val(item,[
+        'content_pinyin','sentence_pinyin',
+        'example_pinyin','text_pinyin','pinyin',
+        'question_pinyin'
+    ]);
+}
+
+function getEnglishText(item){
+    return val(item,[
+        'content_en','sentence_en','example_en',
+        'text_en','english','question_en'
+    ]);
+}
+
+function getKhmerText(item){
+    return val(item,[
+        'content_km','sentence_km','example_km',
+        'text_km','khmer','question_km'
+    ]);
+}
+
+function objectivesList(){
+    const raw=val(lesson,['objectives','learning_objectives'],[]);
+    if(Array.isArray(raw))return raw;
+    if(typeof raw==='string'){
+        return raw.split(/\n|;/).map(x=>x.trim()).filter(Boolean);
+    }
+    return [];
+}
+
+/* ===================================
+   COURSE LIST
+=================================== */
+
+async function loadCourses(id){
+    byId('courseListView').style.display='block';
+    byId('learningView').classList.add('hidden');
+    byId('lessonHeading').classList.add('hidden');
+
+    showMessage('Loading HSK courses...');
+
+    try{
+        const response=await fetchAPI(
+            `/lessons?level_id=${encodeURIComponent(id)}`
+        );
+
+        const lessons=getArray(response,'lessons')
+            .filter(x=>String(x.status).toLowerCase()==='published');
+
+        byId('courseTitle').textContent=`HSK ${id} Courses`;
+        byId('courseDescription').textContent=
+            `${lessons.length} published lessons. Choose a lesson to begin.`;
+
+        byId('breadcrumbLevel').textContent=`HSK ${id}`;
+        byId('breadcrumbLesson').textContent='Courses';
+
+        byId('courseGrid').innerHTML=lessons.length?
+            lessons.map(item=>`
+                <div class="course-card">
+                    <span style="color:#16803b;font-size:12px">● Published</span>
+                    <h3>Lesson ${escapeHTML(item.lesson_number)}: ${escapeHTML(item.title)}</h3>
+                    <p>${escapeHTML(item.description||'Learn Chinese step by step.')}</p>
+                    <p>Duration: ${escapeHTML(item.estimated_minutes||30)} minutes</p>
+                    <button class="primary-button" data-start-lesson="${escapeHTML(item.lesson_id)}">
+                        Start Learning →
+                    </button>
+                </div>
+            `).join(''):
+            '<div class="empty">No published lessons available yet.</div>';
+
+        hideMessage();
+
+    }catch(error){
+        showMessage(error.message,true);
+    }
+}
+
+/* ===================================
+   LOAD ONE LESSON
+=================================== */
+
+async function loadLesson(id){
+    byId('courseListView').style.display='none';
+    showMessage('Loading lesson content...');
+
+    try{
+        const [data,profile]=await Promise.all([
+            fetchAPI(`/lessons/${encodeURIComponent(id)}`),
+            fetchAPI('/profile').catch(()=>null)
+        ]);
+
+        lesson=data.lesson||{};
+        sections=arr(data.sections);
+        vocabulary=arr(data.vocabulary);
+        grammar=arr(data.grammar);
+        exercises=arr(data.exercises);
+
+        vocabulary=vocabulary.filter(x=>x&&typeof x==='object');
+        exercises=exercises.filter(x=>x&&typeof x==='object');
+
+        buildExamples();
+
+        const level=val(lesson,['level_id'],levelId||1);
+        const title=val(lesson,['title'],'HSK Lesson');
+
+        byId('levelBadge').textContent=`HSK ${level}`;
+        byId('summaryLevel').textContent=`HSK ${level}`;
+        byId('lessonTitle').textContent=title;
+        byId('lessonDescription').textContent=
+            val(lesson,['description'],'Welcome to your HSK learning lesson.');
+        byId('lessonTime').textContent=
+            val(lesson,['estimated_minutes'],30);
+
+        byId('breadcrumbLevel').textContent=`HSK ${level}`;
+        byId('breadcrumbLesson').textContent=title;
+
+        byId('summaryVocabulary').textContent=vocabulary.length;
+        byId('summaryExercises').textContent=exercises.length;
+
+        currentStep=0;
+        characterIndex=0;
+        vocabularyIndex=0;
+        exampleIndex=0;
+        completedSteps=new Set();
+        practicedCharacters=new Set();
+        selectedAnswers={};
+        testSubmitted=false;
+        restoreLessonProgress(profile,id);
+
+        byId('lessonHeading').classList.remove('hidden');
+        byId('learningView').classList.remove('hidden');
+
+        hideMessage();
+        renderStep();
+
+    }catch(error){
+        showMessage(error.message,true);
+    }
+}
+
+/* ===================================
+   BUILD EXAMPLES
+=================================== */
+
+function buildExamples(){
+    const result=[];
+
+    vocabulary.forEach(item=>{
+        const zh=val(item,[
+            'example_zh','sentence_zh','example_sentence'
+        ]);
+
+        if(zh){
+            result.push({
+                zh,
+                pinyin:val(item,['example_pinyin','sentence_pinyin']),
+                en:val(item,['example_en','sentence_en']),
+                km:val(item,['example_km','sentence_km'])
+            });
+        }
+    });
+
+    grammar.forEach(item=>{
+        arr(item.examples).forEach(example=>{
+            const zh=getChinese(example);
+            if(zh){
+                result.push({
+                    zh,
+                    pinyin:getPinyinText(example),
+                    en:getEnglishText(example),
+                    km:getKhmerText(example)
+                });
+            }
+        });
+    });
+
+    sections.forEach(item=>{
+        const type=String(val(item,['section_type','type'],'')).toLowerCase();
+        const zh=getChinese(item);
+
+        if(zh && (
+            type.includes('example') ||
+            type.includes('sentence') ||
+            type.includes('practice')
+        )){
+            result.push({
+                zh,
+                pinyin:getPinyinText(item),
+                en:getEnglishText(item),
+                km:getKhmerText(item)
+            });
+        }
+    });
+
+    const unique=new Map();
+    result.forEach(item=>{
+        if(item.zh&&!unique.has(item.zh)){
+            unique.set(item.zh,item);
+        }
+    });
+
+    examples=[...unique.values()];
+}
+
+/* ===================================
+   PROGRESS
+=================================== */
+
+function repeatItems(){
+    if(currentStep===2)return characters();
+    if(currentStep===3)return vocabulary;
+    if(currentStep===5)return examples;
+    return [];
+}
+
+function currentItemIndex(){
+    if(currentStep===2)return characterIndex;
+    if(currentStep===3)return vocabularyIndex;
+    if(currentStep===5)return exampleIndex;
+    return 0;
+}
+
+function updateProgress(){
+    const items=repeatItems();
+    const allCharacters=characters();
+    furthestVocabulary=Math.max(furthestVocabulary,vocabularyIndex);
+    furthestExample=Math.max(furthestExample,exampleIndex);
+    if(allCharacters.length && practicedCharacters.size===allCharacters.length){
+        completedSteps.add(2);
+    }
+    let partial=0;
+    if(!completedSteps.has(2)&&allCharacters.length)partial+=Math.min(1,practicedCharacters.size/allCharacters.length);
+    if(!completedSteps.has(3)&&vocabulary.length)partial+=furthestVocabulary/vocabulary.length;
+    if(!completedSteps.has(5)&&examples.length)partial+=furthestExample/examples.length;
+    const completed=completedSteps.size;
+    const percent=completed===STEP_NAMES.length?100:Math.min(99,Math.round(((completed+partial)/STEP_NAMES.length)*100));
+
+    byId('progressNumber').textContent=percent+'%';
+    byId('progressFill').style.width=percent+'%';
+
+    let caption=testSubmitted
+        ? 'Lesson completed!'
+        : `${completed} of ${STEP_NAMES.length} sections completed`;
+
+    if(currentStep===2 && items.length && !completedSteps.has(2)){
+        caption+=` • Characters ${practicedCharacters.size}/${items.length} practiced`;
+    }
+
+    byId('progressCaption').textContent=caption;
+
+    document.querySelectorAll('.step-button').forEach(button=>{
+        const step=Number(button.dataset.step);
+        button.classList.toggle('active',step===currentStep);
+        const check=button.querySelector('.step-check');
+        check.textContent=completedSteps.has(step)?'✓':'';
+    });
+
+    byId('panelCounter').textContent=
+        `Step ${currentStep+1} / ${STEP_NAMES.length}`;
+    saveLessonProgress();
+}
+
+function renderStep(){
+    updateProgress();
+
+    byId('panelTitle').textContent=STEP_NAMES[currentStep];
+    byId('panelIcon').textContent=STEP_ICONS[currentStep];
+
+    const items=repeatItems();
+    const index=currentItemIndex();
+
+    byId('previousButton').disabled=
+        currentStep===0 && index===0;
+
+    byId('nextButton').classList.toggle('hidden',currentStep===6);
+
+    if(currentStep===3&&items.length&&index<items.length-1){
+        byId('nextButton').textContent='Next Word →';
+    }else if(currentStep===2&&items.length&&index<items.length-1){
+        byId('nextButton').textContent='Next Character →';
+    }else if(currentStep===5&&items.length&&index<items.length-1){
+        byId('nextButton').textContent='Next Example →';
+    }else{
+        byId('nextButton').textContent='Next →';
+    }
+
+    const renderers=[
+        renderOverview,
+        renderObjectives,
+        renderCharacters,
+        renderVocabulary,
+        renderGrammar,
+        renderExamples,
+        renderExercises
+    ];
+
+    renderers[currentStep]();
+}
+
+function nextStep(){
+    const items=repeatItems();
+    const index=currentItemIndex();
+
+    if(items.length&&index<items.length-1){
+        if(currentStep===2)characterIndex++;
+        if(currentStep===3)vocabularyIndex++;
+        if(currentStep===5)exampleIndex++;
+        renderStep();
+        return;
+    }
+
+    // Do not mark Characters complete until every character has been practised.
+    if(currentStep===2 && practicedCharacters.size<characters().length){
+        showMessage(
+            `Please practise all characters before completing this section. ${practicedCharacters.size}/${characters().length} completed.`,
+            true
+        );
+        updateProgress();
+        return;
+    }
+
+    completedSteps.add(currentStep);
+
+    if(currentStep<6){
+        currentStep++;
+        renderStep();
+    }
+}
+
+function previousStep(){
+    const index=currentItemIndex();
+
+    if(index>0){
+        if(currentStep===2)characterIndex--;
+        if(currentStep===3)vocabularyIndex--;
+        if(currentStep===5)exampleIndex--;
+    }else if(currentStep>0){
+        currentStep--;
+    }
+
+    renderStep();
+}
+
+function goToStep(step){
+    if(step<0||step>6)return;
+    currentStep=step;
+    renderStep();
+}
+
+/* ===================================
+   01. OVERVIEW
+=================================== */
+
+function renderOverview(){
+    const intros=sections.filter(item=>{
+        const type=String(val(item,['section_type','type'],'')).toLowerCase();
+        return type.includes('intro')||type.includes('overview');
+    });
+
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Lesson Overview | មាតិកាមេរៀន</h3>
+            <p>${escapeHTML(lesson.description||'Welcome to this Chinese lesson.')}</p>
+
+            <div class="info-grid">
+                <div class="info-box">
+                    <strong>HSK Level</strong>
+                    HSK ${escapeHTML(lesson.level_id)}
+                </div>
+                <div class="info-box">
+                    <strong>Lesson Number</strong>
+                    ${escapeHTML(lesson.lesson_number)}
+                </div>
+                <div class="info-box">
+                    <strong>Vocabulary</strong>
+                    ${vocabulary.length} words
+                </div>
+                <div class="info-box">
+                    <strong>Estimated Duration</strong>
+                    ${escapeHTML(lesson.estimated_minutes||30)} minutes
+                </div>
+            </div>
+        </div>
+
+        ${intros.length?intros.map(item=>`
+            <div class="content-card">
+                <h3>${escapeHTML(val(item,['section_title','title'],'Lesson Introduction'))}</h3>
+                ${languageHTML(item)}
+            </div>
+        `).join(''):'<div class="empty">No additional introduction content has been added.</div>'}
+    `;
+}
+
+/* ===================================
+   02. OBJECTIVES
+=================================== */
+
+function renderObjectives(){
+    const objectives=objectivesList();
+
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Learning Objectives | គោលបំណងមេរៀន</h3>
+            <p>After completing this lesson, students should be able to:</p>
+
+            ${objectives.length?`
+                <ol style="padding-left:25px;line-height:2;color:#334155">
+                    ${objectives.map(item=>`<li>${escapeHTML(item)}</li>`).join('')}
+                </ol>
+            `:`
+                <div class="empty">No learning objectives have been added yet.</div>
+            `}
+        </div>
+    `;
+}
+
+/* ===================================
+   03. CHINESE CHARACTERS
+=================================== */
+
+function characters(){
+    const list=[];
+
+    vocabulary.forEach(item=>{
+        Array.from(String(getWord(item)||'')).forEach(char=>{
+            if(/[\u3400-\u9FFF]/.test(char)&&!list.includes(char)){
+                list.push(char);
+            }
+        });
+    });
+
+    return list;
+}
+
+function speak(text){
+    if(!text)return;
+
+    if(!('speechSynthesis' in window)){
+        alert('Audio is not supported in this browser.');
+        return;
+    }
+
+    speechSynthesis.cancel();
+
+    const utterance=new SpeechSynthesisUtterance(String(text));
+    utterance.lang='zh-CN';
+    utterance.rate=.85;
+    speechSynthesis.speak(utterance);
+}
+let activeCharacterLanguage = 'zh';
+
+
+function showPracticeCelebration() {
+
+    const overlay = document.createElement('div');
+
+    overlay.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.65);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 99999;
+        padding: 20px;
+    `;
+
+    overlay.innerHTML = `
+        <div style="
+            background: white;
+            max-width: 440px;
+            width: 100%;
+            padding: 40px 30px;
+            border-radius: 22px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,.2);
+        ">
+
+            <div style="font-size:65px;">
+                🎉🏆🎊
+            </div>
+
+            <h1 style="
+                color:#1746a2;
+                font-size:30px;
+                margin:20px 0 12px;
+            ">
+                សូមអបអរសាទរ!
+            </h1>
+
+            <h2 style="
+                color:#16a34a;
+                margin-bottom:15px;
+            ">
+                អ្នកពិតជាធ្វើបានល្អណាស់!
+            </h2>
+
+            <p style="
+                color:#64748b;
+                font-size:16px;
+                line-height:1.9;
+            ">
+                អ្នកបានបញ្ចប់ការហាត់សរសេរអក្សរចិននេះ
+                ដោយជោគជ័យ។
+                សូមបន្តការសិក្សា និងអភិវឌ្ឍសមត្ថភាពរបស់អ្នក
+                ឱ្យកាន់តែប្រសើរឡើង!
+            </p>
+
+            <div style="
+                background:#eaf8ef;
+                color:#16803b;
+                padding:12px;
+                border-radius:12px;
+                margin:22px 0;
+                font-weight:bold;
+            ">
+                ✓ បានបញ្ចប់ការហាត់រៀនដោយជោគជ័យ
+            </div>
+
+            <button id="closePracticeCelebration"
+                style="
+                    background:#1746a2;
+                    color:white;
+                    border:0;
+                    padding:14px 30px;
+                    border-radius:10px;
+                    font-size:16px;
+                    font-weight:bold;
+                    cursor:pointer;
+                ">
+                បន្តការសិក្សា →
+            </button>
+
+        </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    overlay.querySelector(
+        '#closePracticeCelebration'
+    ).onclick = () => overlay.remove();
+}
+
+
+function renderCharacters(){
+    const list=characters();
+
+    if(!list.length){
+        byId('lessonStage').innerHTML=
+            '<div class="empty">Add Chinese vocabulary to display character writing animations.</div>';
+        return;
+    }
+
+    const char=list[characterIndex];
+    const matchedWord = vocabulary.find(item =>
+    String(getWord(item) || '').includes(char)
+) || {};
+
+const characterPinyin = getPinyin(matchedWord) || '';
+
+const languageLabels = {
+    zh: '中文',
+    en: 'English',
+    km: 'ខ្មែរ'
+};
+
+const characterMeaning =
+    activeCharacterLanguage === 'en'
+        ? getEnglish(matchedWord)
+        : activeCharacterLanguage === 'km'
+            ? getKhmer(matchedWord)
+            : getWord(matchedWord);
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Chinese Character Writing | រៀនសរសេរអក្សរចិន</h3>
+            <p>Watch the correct stroke order and practise writing each character.</p>
+
+            <div class="character-layout">
+                <div class="character-box">
+                    <div class="character-big">${escapeHTML(char)}</div>
+                    <p>Character ${characterIndex+1} of ${list.length}</p>
+                    <button class="audio-button" id="speakCharacter">🔊 Listen</button>
+                    <div class="character-language-card">
+
+    <div class="character-info-label">Pinyin</div>
+
+    <div class="character-pinyin" id="characterPinyinText">
+        ${escapeHTML(characterPinyin || '—')}
+    </div>
+
+    <div class="character-info-label" id="characterMeaningLabel">
+        ${languageLabels[activeCharacterLanguage]}
+    </div>
+
+    <div class="character-info-value" id="characterMeaningText">
+        ${escapeHTML(characterMeaning || '—')}
+    </div>
+
+</div>
+                </div>
+
+                <div class="writer-box">
+                    <h3>Stroke Animation</h3>
+                    <div id="writerTarget"></div>
+                    <div class="character-controls">
+                        <button class="small-button" id="replayStroke">↻ Replay</button>
+                        <button class="small-button" id="practiceStroke">✍ Practice</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    byId('speakCharacter').onclick=()=>speak(char);
+     const languageButton = byId('characterLanguageToggle');
+
+if (languageButton) {
+
+    languageButton.onclick = function() {
+
+        const languages = ['zh', 'en', 'km'];
+
+        const currentIndex =
+            languages.indexOf(activeCharacterLanguage);
+
+        activeCharacterLanguage =
+            languages[(currentIndex + 1) % languages.length];
+
+        const label = byId('characterLanguageLabel');
+        const meaningLabel = byId('characterMeaningLabel');
+        const meaningText = byId('characterMeaningText');
+
+        if (label) {
+            label.textContent =
+                languageLabels[activeCharacterLanguage];
+        }
+
+        const newMeaning =
+            activeCharacterLanguage === 'en'
+                ? getEnglish(matchedWord)
+                : activeCharacterLanguage === 'km'
+                    ? getKhmer(matchedWord)
+                    : getWord(matchedWord);
+
+        if (meaningLabel) {
+            meaningLabel.textContent =
+                languageLabels[activeCharacterLanguage];
+        }
+
+        if (meaningText) {
+            meaningText.textContent = newMeaning || '—';
+        }
+    };
+}   
+    if(window.HanziWriter){
+        try{
+           
+            writerInstance = HanziWriter.create('writerTarget', char, {
+    width: 210,
+    height: 210,
+    padding: 8,
+
+    // Animation Colors
+    strokeColor: '#DC2626',       // Red
+    radicalColor: '#16A34A',      // Green
+    outlineColor: '#CBD5E1',      // Light Grey
+    drawingColor: '#2563EB',      // Blue
+    highlightColor: '#F59E0B',    // Orange
+
+    showOutline: true,
+    strokeAnimationSpeed: 1
+});
+
+const practiceButton = byId('practiceStroke');
+
+if (practiceButton) {
+    practiceButton.onclick = function () {
+
+        writerInstance.quiz({
+            showHintAfterMisses: 2,
+
+            onComplete: function (summary) {
+                // Save this character as practised and refresh the progress display.
+                practicedCharacters.add(char);
+                updateProgress();
+                showPracticeCelebration();
+            }
+        });
+
+    };
+}
+
+
+// Play the character animation once when this character is displayed.
+            writerInstance.animateCharacter();
+        }catch(error){
+            console.warn(error);
+            byId('writerTarget').textContent=char;
+        }
+    }else{
+        byId('writerTarget').textContent=char;
+    }
+
+    byId('replayStroke').onclick=()=>{
+        if(writerInstance)writerInstance.animateCharacter();
+    };
+}
+
+/* ===================================
+   04. VOCABULARY
+=================================== */
+
+function renderVocabulary(){
+    if(!vocabulary.length){
+        byId('lessonStage').innerHTML=
+            '<div class="empty">No vocabulary has been added to this lesson yet.</div>';
+        return;
+    }
+
+    const item=vocabulary[vocabularyIndex];
+
+    const word=getWord(item);
+    const pinyin=getPinyin(item);
+    const english=getEnglish(item);
+    const khmer=getKhmer(item);
+
+    const image=assetURL(val(item,['image_url','picture_url','image']));
+    const audio=assetURL(val(item,['audio_url','sound_url','pronunciation_url']));
+
+    byId('panelCounter').textContent=
+        `Word ${vocabularyIndex+1} / ${vocabulary.length}`;
+
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Vocabulary | ពាក្យសព្ទ</h3>
+            <p>Study each word, listen to the pronunciation, and remember its meaning.</p>
+
+            <div class="vocabulary-layout">
+                <div>
+                    ${image?
+                        `<img class="word-image" src="${escapeHTML(image)}" alt="Vocabulary image" onerror="this.style.display='none'">`:
+                        '<div class="image-placeholder">🖼️</div>'}
+                </div>
+
+                <div class="word-main">
+                    <div class="chinese">${escapeHTML(word||'—')}</div>
+                    <p>Word ${vocabularyIndex+1} of ${vocabulary.length}</p>
+                    <button class="audio-button" id="speakWord">🔊 Listen</button>
+                </div>
+            </div>
+
+            <div class="content-card" style="margin-top:18px">
+                <div class="word-detail">
+                    <strong>中文 | Chinese</strong>
+                    <span class="chinese">${escapeHTML(word||'—')}</span>
+                </div>
+                <div class="word-detail">
+                    <strong>Pinyin</strong>
+                    ${escapeHTML(pinyin||'—')}
+                </div>
+                <div class="word-detail">
+                    <strong>English</strong>
+                    ${escapeHTML(english||'—')}
+                </div>
+                <div class="word-detail">
+                    <strong>Khmer | ខ្មែរ</strong>
+                    ${escapeHTML(khmer||'—')}
+                </div>
+            </div>
+        </div>
+    `;
+
+    byId('speakWord').onclick=()=>{
+        if(audio){
+            const player=new Audio(audio);
+            player.play().catch(()=>speak(word));
+        }else{
+            speak(word);
+        }
+    };
+}
+
+/* ===================================
+   05. GRAMMAR
+=================================== */
+
+function languageHTML(item){
+    const zh=getChinese(item);
+    const py=getPinyinText(item);
+    const en=getEnglishText(item);
+    const km=getKhmerText(item);
+
+    return `
+        ${zh?`<div class="language-block"><span class="language-label">中文 (Chinese)</span><span class="language-value">${escapeHTML(zh)}</span></div>`:''}
+        ${py?`<div class="language-block"><span class="language-label">Pinyin</span><span class="language-value">${escapeHTML(py)}</span></div>`:''}
+        ${en?`<div class="language-block"><span class="language-label">English</span><span class="language-value">${escapeHTML(en)}</span></div>`:''}
+        ${km?`<div class="language-block"><span class="language-label">Khmer (ខ្មែរ)</span><span class="language-value">${escapeHTML(km)}</span></div>`:''}
+    `;
+}
+
+function renderGrammar(){
+    if(!grammar.length){
+        byId('lessonStage').innerHTML=
+            '<div class="empty">No grammar content has been added yet.</div>';
+        return;
+    }
+
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Grammar | វេយ្យាករណ៍</h3>
+            <p>Learn the grammar rules and sentence structures.</p>
+        </div>
+
+        ${grammar.map((item,index)=>`
+            <div class="grammar-card">
+                <h3>${index+1}. ${escapeHTML(val(item,['grammar_title','title','grammar_point','pattern'],'Grammar Point'))}</h3>
+                ${languageHTML({
+                    content_zh:val(item,['content_zh','rule_zh','explanation_zh']),
+                    content_pinyin:val(item,['content_pinyin','rule_pinyin','explanation_pinyin']),
+                    content_en:val(item,['content_en','rule_en','explanation_en','description']),
+                    content_km:val(item,['content_km','rule_km','explanation_km'])
+                })}
+            </div>
+        `).join('')}
+    `;
+}
+
+/* ===================================
+   06. EXAMPLES
+=================================== */
+
+function renderExamples(){
+    if(!examples.length){
+        byId('lessonStage').innerHTML=
+            '<div class="empty">No example sentences have been added yet.</div>';
+        return;
+    }
+
+    const item=examples[exampleIndex];
+
+    byId('panelCounter').textContent=
+        `Example ${exampleIndex+1} / ${examples.length}`;
+
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Examples | ប្រយោគឧទាហរណ៍</h3>
+            <p>Read the Chinese sentence, listen, and practise speaking.</p>
+
+            <div class="example-card">
+                <h3>Example ${exampleIndex+1}</h3>
+
+                <div class="sentence-chinese">${escapeHTML(item.zh)}</div>
+                <div class="sentence-pinyin">${escapeHTML(item.pinyin||'Pinyin not added yet.')}</div>
+
+                <div class="translation">
+                    <strong>English:</strong><br>
+                    ${escapeHTML(item.en||'Not available')}
+                </div>
+
+                <div class="translation">
+                    <strong>Khmer:</strong><br>
+                    ${escapeHTML(item.km||'មិនទាន់មានការបកប្រែ')}
+                </div>
+
+                <br>
+                <button class="audio-button" id="speakExample">🔊 Listen</button>
+            </div>
+
+            <div class="content-card">
+                <h3>Speaking Practice</h3>
+                <p>Listen and repeat the sentence three times.</p>
+            </div>
+        </div>
+    `;
+
+    byId('speakExample').onclick=()=>speak(item.zh);
+}
+
+/* ===================================
+   07. EXERCISES AND FINAL TEST
+=================================== */
+
+function renderExercises(){
+    if(!exercises.length){
+        byId('lessonStage').innerHTML=`
+            <div class="content-card">
+                <h3>Final Test | តេស្តបញ្ចប់មេរៀន</h3>
+                <div class="empty">
+                    No exercises have been added to this lesson yet.
+                </div>
+                <br>
+                <button class="primary-button" id="completeLesson">
+                    Complete Lesson
+                </button>
+            </div>
+            ${testSubmitted?'<div class="result">Lesson completed! Learning progress: 100%.</div>':''}
+        `;
+
+        if(!testSubmitted){
+            byId('completeLesson').onclick=completeLesson;
+        }
+        return;
+    }
+
+    byId('lessonStage').innerHTML=`
+        <div class="content-card">
+            <h3>Final Test | តេស្តបញ្ចប់មេរៀន</h3>
+            <p>Answer all questions and submit your answers to finish the lesson.</p>
+        </div>
+
+        ${exercises.map((exercise,index)=>{
+            const options=arr(exercise.options);
+
+            return `
+                <div class="question-card">
+                    <h3>Question ${index+1}</h3>
+
+                    ${val(exercise,['question_zh'])?
+                        `<div class="sentence-chinese">${escapeHTML(exercise.question_zh)}</div>`:''}
+
+                    ${val(exercise,['question_pinyin'])?
+                        `<p>${escapeHTML(exercise.question_pinyin)}</p>`:''}
+
+                    ${val(exercise,['question_en'])?
+                        `<p>${escapeHTML(exercise.question_en)}</p>`:''}
+
+                    ${val(exercise,['question_km'])?
+                        `<p>${escapeHTML(exercise.question_km)}</p>`:''}
+
+                    ${options.map((option,i)=>{
+                        const id=val(option,['option_id'],i);
+                        const label=val(option,['option_label'],String.fromCharCode(65+i));
+
+                        return `
+                            <label class="option-row">
+                                <input type="radio"
+                                    name="question_${index}"
+                                    value="${escapeHTML(id)}"
+                                    ${String(selectedAnswers[index]??'')===String(id)?'checked':''}
+                                    ${testSubmitted?'disabled':''}>
+                                <span>
+                                    <strong>${escapeHTML(label)}.</strong>
+                                    ${escapeHTML(val(option,['option_zh']))}
+                                    ${escapeHTML(val(option,['option_pinyin']))}
+                                    ${escapeHTML(val(option,['option_en']))}
+                                    ${escapeHTML(val(option,['option_km']))}
+                                </span>
+                            </label>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }).join('')}
+
+        ${testSubmitted?
+            '<div class="result" id="testResult">Test submitted. Lesson completed. Learning progress: 100%.</div>':
+            '<button class="primary-button" id="submitTest">Submit Test</button>'}
+    `;
+
+    if(!testSubmitted){
+        exercises.forEach((exercise,index)=>{
+            document.querySelectorAll(`input[name="question_${index}"]`)
+                .forEach(input=>{
+                    input.addEventListener('change',()=>{
+                        selectedAnswers[index]=input.value;
+                        saveLessonProgress();
+                    });
+                });
+        });
+
+        byId('submitTest').onclick=submitTest;
+    }
+}
+
+function submitTest(){
+    const unanswered=exercises.filter((exercise,index)=>
+        arr(exercise.options).length &&
+        selectedAnswers[index]===undefined
+    );
+
+    if(unanswered.length){
+        alert(`Please answer all questions. ${unanswered.length} remaining.`);
+        return;
+    }
+
+    testSubmitted=true;
+    completeLesson();
+}
+
+function completeLesson(){
+    testSubmitted=true;
+
+    for(let i=0;i<7;i++){
+        completedSteps.add(i);
+    }
+
+    renderStep();
+
+    byId('progressNumber').textContent='100%';
+    byId('progressFill').style.width='100%';
+    byId('progressCaption').textContent='Lesson completed successfully!';
+}
+
+/* ===================================
+   EVENTS
+=================================== */
+
+byId('nextButton').addEventListener('click',nextStep);
+byId('previousButton').addEventListener('click',previousStep);
+
+byId('stepList').addEventListener('click',event=>{
+    const button=event.target.closest('[data-step]');
+    if(!button)return;
+    goToStep(Number(button.dataset.step));
+});
+
+byId('courseGrid').addEventListener('click',event=>{
+    const button=event.target.closest('[data-start-lesson]');
+    if(!button)return;
+
+    location.href=`lesson.html?id=${encodeURIComponent(button.dataset.startLesson)}`;
+});
+
+/* ===================================
+   START
+=================================== */
+
+if(!token){
+    location.replace('login.html');
+}else if(lessonId){
+    loadLesson(lessonId);
+}else if(levelId){
+    loadCourses(levelId);
+}else{
+    showMessage('Please select an HSK level from your Student Dashboard.',true);
+}
+</script>
+
+<script>
+/* Match the dashboard's saved UI language in the lesson navigation only. */
+(() => {
+    const translations = {
+        en: ['Lesson Contents','Your learning path','Lesson summary','Vocabulary','Exercises','Sections','Overview','Objectives','Characters','Vocabulary','Grammar','Examples','Exercises'],
+        km: ['មាតិកាមេរៀន','ដំណាក់កាលសិក្សា','សង្ខេបមេរៀន','ពាក្យសព្ទ','លំហាត់','ចំនួនផ្នែក','ទិដ្ឋភាពទូទៅ','គោលបំណង','អក្សរចិន','ពាក្យសព្ទ','វេយ្យាករណ៍','ឧទាហរណ៍','លំហាត់'],
+        zh: ['课程目录','学习路径','课程概览','词汇','练习','章节','概述','学习目标','汉字','词汇','语法','例句','练习']
+    };
+    const keys = ['title','subtitle','summary','vocabulary','exercises','sections','step0','step1','step2','step3','step4','step5','step6'];
+    const apply = () => {
+        let lang = 'km';
+        try { lang = localStorage.getItem('hsk_ui_language') || 'km'; } catch (_) {}
+        if (!Object.prototype.hasOwnProperty.call(translations,lang)) lang='km';
+        document.querySelector('.learning-layout > .sidebar').lang = lang;
+        document.querySelectorAll('[data-lesson-nav]').forEach(el => {
+            const index = keys.indexOf(el.dataset.lessonNav);
+            if (index !== -1) el.textContent = translations[lang][index];
+        });
+    };
+    apply();
+    window.addEventListener('storage', e => { if (e.key === 'hsk_ui_language') apply(); });
+    window.addEventListener('pageshow', apply);
+})();
+</script>
+<script defer src="/pages/hsk-six-link.js"></script>
+</body>
+</html>

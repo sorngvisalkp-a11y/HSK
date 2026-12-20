@@ -4,7 +4,7 @@ const router = express.Router();
 const { verifyToken } = require('../middleware/authMiddleware');
 const pool = require('../db');
 
-// GET All Exams
+// GET ALL EXAMS
 router.get('/', verifyToken, async (req, res) => {
     try {
         const isAdmin = req.user.user_role === 'admin';
@@ -15,33 +15,33 @@ router.get('/', verifyToken, async (req, res) => {
                 level_id,
                 title,
                 description,
+                version,
                 duration_minutes,
                 total_score,
-                pass_score,
-                exam_status,
+                passing_score,
+                status,
                 created_at
             FROM exams
         `;
 
         if (!isAdmin) {
-            sql += ` WHERE exam_status = 'published'`;
+            sql += ` WHERE status = 'published'`;
         }
 
         sql += ` ORDER BY created_at DESC`;
 
         const result = await pool.query(sql);
-
         res.json(result.rows);
 
     } catch (error) {
-        console.error(error);
+        console.error('Get exams error:', error);
         res.status(500).json({
             message: 'Failed to load exams'
         });
     }
 });
 
-// GET Exam Details
+// GET EXAM DETAILS
 router.get('/:examId', verifyToken, async (req, res) => {
     try {
         const examId = Number(req.params.examId);
@@ -61,38 +61,35 @@ router.get('/:examId', verifyToken, async (req, res) => {
         `;
 
         if (!isAdmin) {
-            examSQL += ` AND exam_status = 'published'`;
+            examSQL += ` AND status = 'published'`;
         }
 
-        const examResult = await pool.query(
-            examSQL,
-            [examId]
-        );
+        const examResult = await pool.query(examSQL, [examId]);
 
-        if (examResult.rows.length === 0) {
+        if (!examResult.rows.length) {
             return res.status(404).json({
                 message: 'Exam not found'
             });
         }
 
-        const questionResult = await pool.query(`
+        const questionSQL = `
             SELECT
                 q.question_id,
                 eq.question_order,
                 q.section,
                 q.question_type,
                 q.question_text,
-                q.media_url,
-                eq.points,
+                q.image_path,
+                q.audio_path,
+                eq.marks,
 
                 COALESCE(
                     JSON_AGG(
                         JSON_BUILD_OBJECT(
                             'option_id', o.option_id,
-                            'option_label', o.option_label,
                             'option_text', o.option_text
                         )
-                        ORDER BY o.option_label
+                        ORDER BY o.option_id
                     ) FILTER (
                         WHERE o.option_id IS NOT NULL
                     ),
@@ -115,11 +112,17 @@ router.get('/:examId', verifyToken, async (req, res) => {
                 q.section,
                 q.question_type,
                 q.question_text,
-                q.media_url,
-                eq.points
+                q.image_path,
+                q.audio_path,
+                eq.marks
 
             ORDER BY eq.question_order
-        `, [examId]);
+        `;
+
+        const questionResult = await pool.query(
+            questionSQL,
+            [examId]
+        );
 
         res.json({
             exam: examResult.rows[0],
@@ -127,7 +130,7 @@ router.get('/:examId', verifyToken, async (req, res) => {
         });
 
     } catch (error) {
-        console.error(error);
+        console.error('Exam details error:', error);
         res.status(500).json({
             message: 'Failed to load exam details'
         });
@@ -135,3 +138,4 @@ router.get('/:examId', verifyToken, async (req, res) => {
 });
 
 module.exports = router;
+

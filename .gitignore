@@ -3,3 +3,11 @@
 !**/.env.example
 **/node_modules/
 *.log
+
+node_modules/
+.env
+.env.*
+!.env.example
+backup-*/
+uploads/
+reset-admin-password.js
