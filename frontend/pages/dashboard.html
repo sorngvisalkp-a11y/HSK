@@ -1159,7 +1159,7 @@ function applyHskLanguage(language, save = true) {
 </script>
 
 <script>
-const API_URL = 'http://localhost:5000/api';
+const API_URL = '/api';
 const token = localStorage.getItem('hsk_token');
 
 let levelsData = [];
@@ -1199,8 +1199,9 @@ function getLevelId(level,index) {
     );
 }
 
-async function fetchAPI(endpoint) {
+async function fetchAPI(endpoint,signal) {
     const response = await fetch(API_URL+endpoint,{
+        signal,
         method:'GET',
         headers:{
             Authorization:`Bearer ${token}`
@@ -1229,7 +1230,7 @@ async function loadDashboard() {
             fetchAPI('/profile'),
             fetchAPI('/levels'),
             fetchAPI('/lessons'),
-            fetchAPI('/exams')
+            fetchAPI('/exams', AbortSignal.timeout(10000)).catch(()=>({exams:[]}))
         ]);
 
         levelsData=getArray(levelsResponse,'levels');
@@ -1254,7 +1255,7 @@ async function loadDashboard() {
         document.getElementById('profileRole').textContent = t('profile.role') + ': ' + t(currentUserRoleKey);
 
         document.getElementById('levelCount').textContent=levelsData.length;
-        document.getElementById('examCount').textContent=examsData.length;
+        hskStudentRender();
         document.getElementById('accountStatus').textContent=t('status.active');
 
         renderLevels();
@@ -1422,6 +1423,8 @@ function renderLearningJourney(){
     const lang=JOURNEY_WORDS[currentHskLanguage]||JOURNEY_WORDS.en;
     const {lesson,saved,id}=journeyActive;
     const result=journeyCalculate(saved,journeyDetails);
+    const bySections=result.percent===null;
+    if(bySections)result.percent=Math.round(100*result.completed/7);
     const done=journeyRecords.filter(x=>journeyFinished(x.saved)).length;
     const el=id=>document.getElementById(id);
     el('journeyPercent').textContent=result.percent===null?'—':result.percent+'%';
@@ -1437,7 +1440,7 @@ function renderLearningJourney(){
     el('journeyInProgressCount').textContent=journeyRecords.length-done;
     el('journeyResume').href='lesson.html?id='+encodeURIComponent(id);
     el('journeyResumeLabel').textContent=journeyFinished(saved)?lang.review:lang.resume;
-    el('journeyStorageNote').textContent=journeyLoading?lang.loading:result.percent===null?lang.partial:lang.local;
+    el('journeyStorageNote').textContent=bySections?(hskWords[currentHskLanguage]||hskWords.en)[20]:lang.local;
 }
 async function loadLearningJourney(user){
     journeyAccount=user?.user_id??user?.id??user?.email??null;
@@ -1463,7 +1466,7 @@ async function refreshLearningJourney(){
     renderLearningJourney();
     if(!journeyLoading)return;
     try{
-        const detail=await fetchAPI('/lessons/'+encodeURIComponent(journeyActive.id));
+        const detail=await fetchAPI('/lessons/'+encodeURIComponent(journeyActive.id), AbortSignal.timeout(10000));
         if(generation!==journeyGeneration)return;
         journeyDetails=detail;
     }catch(_){if(generation!==journeyGeneration)return;}
@@ -1472,8 +1475,72 @@ async function refreshLearningJourney(){
 document.addEventListener('hsk-language-changed',renderLearningJourney);
 window.addEventListener('pageshow',event=>{if(event.persisted&&journeyAccount!==null)refreshLearningJourney();});
 window.addEventListener('storage',event=>{if(journeyAccount!==null&&(event.key===null||event.key.startsWith('hsk_lesson_progress_v1:'+encodeURIComponent(String(journeyAccount))+':')))refreshLearningJourney();});
+// HSK dashboard v1
+const hskWords={
+ km:['វិញ្ញាសា HSK ដែលអាចប្រឡងបាន','បានបើក','បានបញ្ចប់','ពិន្ទុចុងក្រោយ','កម្រិត','មេរៀនបានបញ្ចប់','ស្ថានភាព','ចំនួនដងនៅសល់','អាចប្រឡងបាន','ត្រូវបញ្ចប់មេរៀន ឬសុំការអនុញ្ញាត','បានបិទ','កំពុងប្រឡង','អស់សិទ្ធិប្រឡង','ទៅកាន់ការប្រឡង','មិនអាចផ្ទុកទិន្នន័យ HSK បានទេ','ព្យាយាមម្ដងទៀត','ការប្រឡងផ្សេងទៀត','មិនទាន់មានលទ្ធផល','កំពុងផ្ទុក…','មិនមានវិញ្ញាសា HSK','ភាគរយគិតតាមផ្នែកដែលបានបញ្ចប់'],
+ en:['HSK exams you can take','Open','Finished','Latest score','Level','Lessons completed','Status','Attempts left','Ready','Complete lessons or request approval','Closed','In progress','No attempts left','Open exams','Could not load HSK data','Retry','Other examinations','No result yet','Loading…','No HSK papers','Based on completed sections'],
+ zh:['可参加的 HSK 考试','已开放','已完成','最近成绩','级别','已完成课程','状态','剩余次数','可参加','请完成课程或申请许可','已关闭','考试中','次数已用完','进入考试','无法加载 HSK 数据','重试','其他考试','暂无成绩','加载中…','暂无 HSK 试卷','按已完成的部分计算']
+};
+let hskData=null, hskLoad=0;
+function hskStudentRender(){
+  const count=document.getElementById('examCount');
+  if(!count)return;
+  const w=hskWords[currentHskLanguage]||hskWords.en;
+  const label=count.parentElement.querySelector('p');
+  if(label)label.textContent=w[0];
+  let box=document.getElementById('hskStudentData');
+  if(!box){
+    box=document.createElement('section');box.id='hskStudentData';
+    box.style.cssText='margin:0 0 20px;padding:15px 20px;border:1px solid #e2ebfb;border-radius:16px;color:#173d7d;background:white;font-size:13px;line-height:1.85;box-shadow:0 6px 20px #123a7710';
+    (count.closest('.stats')||count.closest('.stat-card').parentElement).after(box);
+  }
+  const opened=box.querySelector('details')?.open;
+  if(!Array.isArray(hskData)){
+    count.textContent='—';
+    box.innerHTML=hskData===false?w[14]+' <button style="cursor:pointer;border:0;background:#eaf2ff;padding:6px 12px;color:#1746a2;border-radius:7px">'+w[15]+'</button>':w[18];
+    if(hskData===false)box.querySelector('button').onclick=hskStudentLoad;
+    return;
+  }
+  const list=hskData;
+  count.textContent=list.filter(p=>p.available).length;
+  const status=p=>w[p.active?11:!p.enabled?10:!p.remaining?12:p.available?8:9];
+  const link='<a style="color:#1746a2;font-weight:700;white-space:nowrap" href="/pages/hsk-six.html?from=student">'+w[13]+' →</a>';
+  const table='<div style="overflow:auto;margin:10px 0"><table style="width:100%;min-width:590px;border-collapse:collapse;text-align:left;font-size:13px"><thead><tr>'+[4,5,6,7,2,3].map(i=>'<th style="padding:8px;background:#eff5ff">'+w[i]+'</th>').join('')+'</tr></thead><tbody>'+list.map(p=>'<tr>'+['HSK '+Number(p.level),Number(p.completed)+' / '+Number(p.total),status(p),Number(p.remaining),Number(p.finished),p.latest===null?w[17]:Number(p.latest)+' / 100'].map(v=>'<td style="padding:9px;border-bottom:1px solid #e6edf9">'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  const heading='HSK 1–6　·　'+w[1]+' '+list.filter(p=>p.enabled).length+' / '+list.length+'　·　'+w[2]+' '+list.reduce((s,p)=>s+p.finished,0);
+  box.innerHTML='<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between"><details style="flex:1 1 280px;min-width:0" '+(opened?'open':'')+'><summary style="font-weight:700;cursor:pointer">'+heading+'</summary>'+(list.length?table:w[19])+'</details>'+link+'</div>';
+  const old=document.getElementById('examsList');
+  if(old){
+    let area=document.getElementById('hskExamsTable');
+    if(!area){area=document.createElement('div');area.id='hskExamsTable';area.style.cssText='color:#173d7d;background:white;padding:16px;border-radius:14px;margin:12px 0;min-width:0';old.before(area)}
+    area.innerHTML='<b>'+heading+'</b>'+table+link+'<h3 style="margin-top:18px;font-size:14px">'+w[16]+'</h3>';
+  }
+}
+async function hskStudentLoad(){
+  const seq=++hskLoad;
+  hskData=null;
+  document.getElementById('hskExamsTable')?.remove();
+  hskStudentRender();
+  try{
+    const res=await fetch(API_URL+'/hsk6/dashboard',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error('HTTP '+res.status);
+    const d=await res.json();
+    if(seq!==hskLoad)return;
+    if(d.admin!==false||!Array.isArray(d.levels))throw Error('Student account required');
+    hskData=d.levels;
+  }catch(err){
+    if(seq!==hskLoad)return;
+    hskData=false;console.warn('HSK dashboard',err.message);
+  }
+  hskStudentRender();
+}
+document.addEventListener('hsk-language-changed',hskStudentRender);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && hskLoad)hskStudentLoad()});
+window.addEventListener('pageshow',e=>{if(e.persisted)hskStudentLoad()});
+
+
 
 loadDashboard();
+if(token)hskStudentLoad();
 </script>
 
 <script>

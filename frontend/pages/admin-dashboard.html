@@ -799,7 +799,7 @@ body.dark .welcome-copy h1, body.dark .welcome-copy p { color:#fff; }
       showAuthMessage(
         error.status === 401
           ? "Your login session is invalid or expired. Please sign in again."
-          : "Could not verify your Admin account. Check that the backend is running at http://localhost:5000."
+          : "Could not verify your Admin account. Please try again."
       );
       return false;
     }
@@ -820,7 +820,7 @@ body.dark .welcome-copy h1, body.dark .welcome-copy p { color:#fff; }
 
   async function loadList(key, endpoint, preferredKeys) {
     try {
-      const payload = await apiRequest(endpoint);
+      const payload = await apiRequest(endpoint, {signal:AbortSignal.timeout(15000)});
       state.data[key] = normalizeRows(payload, preferredKeys);
       state.loaded[key] = true;
       return state.data[key];
@@ -836,6 +836,88 @@ body.dark .welcome-copy h1, body.dark .welcome-copy p { color:#fff; }
     const status = String(firstValue(row, ["status", "certificate_status", "approval_status"], "")).toLowerCase();
     return ["pending", "requested", "submitted", "under_review", "under review"].includes(status);
   }
+
+  // HSK dashboard v1
+let hskMode = true, hskRequest = 0;
+function hskShowAdmin() {
+  if (!$('overviewPage') || !$('totalExams')) return;
+  let bar = $('hskToolbar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id='hskToolbar';
+    bar.style.cssText='display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;font-size:12px';
+    bar.innerHTML='<select aria-label="Exam source" style="border:1px solid #b7cfea;background:white;color:#184980;border-radius:9px;padding:8px 12px;font:inherit;font-weight:700"><option>HSK 1–6 · Practice</option><option>Other examinations</option></select><span role="status"></span><button class="text-link" type="button">Refresh</button>';
+    $('overviewPage').querySelector('.stats-grid').before(bar);
+    bar.querySelector('select').onchange = e => {
+      hskMode = e.target.selectedIndex === 0;
+      if (hskMode) hskShowAdmin();
+      else {
+        hskRequest++;
+        $('hskHistory')?.remove();
+        bar.querySelector('span').textContent='Showing the original exam and result records';
+        $('resultsOverviewWrap').closest('.panel').querySelector('[data-open-page]').hidden=false;
+        loadDashboardData();
+      }
+    };
+    bar.querySelector('button').onclick=()=>loadDashboardData();
+    document.addEventListener('visibilitychange',()=>{
+      if (!document.hidden && state.page==='overview' && hskMode) hskShowAdmin();
+    });
+    window.addEventListener('pageshow',e=>{if(e.persisted && hskMode) hskShowAdmin()});
+  }
+  if (!hskMode) return;
+  const req=++hskRequest;
+  const status=bar.querySelector('span');
+  const chart=$('participationChartWrap'), bars=$('hskLevelChartWrap'), donut=$('resultsOverviewWrap');
+  donut.closest('.panel').querySelector('[data-open-page]').hidden=true;
+  status.textContent='Loading HSK records…';
+  const showMessage=(msg)=>{
+    for(const id of ['totalExams','completedExams']) $(id).textContent='—';
+    for(const id of ['resultsStatNote','examsStatNote']) $(id).textContent=msg;
+    for(const holder of [chart,bars,donut]) {holder.className='chart-empty';holder.textContent=msg}
+    for(const id of ['levelApiStatus','resultsApiStatus']) setApiStatus(id,false,msg);
+    $('hskHistory')?.remove();
+  };
+  showMessage('Loading HSK…');
+  apiRequest('/api/hsk6/dashboard',{signal:AbortSignal.timeout(15000)}).then(data=>{
+    if(req!==hskRequest)return;
+    if(data?.admin!==true || !Array.isArray(data.levels)) throw Error('Unexpected data');
+    const {levels,months,recent,target}=data;
+    const total=k=>levels.reduce((sum,p)=>sum+Number(p[k]),0);
+    const started=total('started'), done=total('finished'), met=total('reached');
+    $('totalExams').textContent=levels.length;
+    $('examsStatNote').textContent=levels.filter(p=>p.enabled).length+' open · '+started+' attempts';
+    $('completedExams').textContent=done;
+    $('resultsStatNote').textContent='Submitted or timed out · '+(started-done)+' in progress';
+    status.textContent='Updated '+new Date().toLocaleTimeString('en-GB')+' · Practice target '+target+'/100';
+    setApiStatus('levelApiStatus',true,'Unique students');
+    setApiStatus('resultsApiStatus',true,'Attempts started');
+    bars.className='level-bars';
+    const max=Math.max(1,...levels.map(p=>p.students));
+    bars.innerHTML=levels.map(p=>`<div class="level-bar-row"><span class="level-bar-label">HSK ${Number(p.level)}</span><div class="level-bar-track"><div class="level-bar-fill" style="width:${100*p.students/max}%"></div></div><strong class="level-bar-count">${Number(p.students)}</strong></div>`).join('');
+    if(!levels.length)bars.textContent='No HSK papers configured.';
+    chart.className='chart-wrap';
+    const high=Math.max(1,...months.map(m=>m.n));
+    chart.innerHTML='<div style="display:flex;align-items:flex-end;height:205px;gap:4%;text-align:center;font-size:12px">'+months.map(m=>`<div style="flex:1;min-width:0"><b>${Number(m.n)}</b><div style="margin:6px auto;max-width:32px;border-radius:6px 6px 0 0;background:linear-gradient(#64b4fa,#166bd6);height:${m.n?145*m.n/high:1}px"></div>${escapeHTML(m.label)}</div>`).join('')+'</div>';
+    donut.className='results-overview';
+    const pct=done?100*met/done:0;
+    const fill=done?`conic-gradient(#24b57b 0 ${pct}%,#4087e5 ${pct}% 100%)`:'#e5edf8';
+    donut.innerHTML=`<div class="results-donut" style="background:${fill}"><div class="results-donut-center">${done}<small>Finished</small></div></div><div class="results-legend">
+      <div class="results-legend-row"><span class="results-legend-dot" style="background:#24b57b"></span><span>At least ${Number(target)}</span><strong>${met}</strong></div>
+      <div class="results-legend-row"><span class="results-legend-dot" style="background:#4087e5"></span><span>Below ${Number(target)}</span><strong>${done-met}</strong></div>
+      <div style="font-size:11px">${done?'Practice scores / 100':'No finished attempts yet'}</div></div>`;
+    const history=document.createElement('section');
+    history.className='panel';history.id='hskHistory';history.style.margin='16px 0';
+    history.innerHTML='<div class="panel-header"><h2 class="panel-title">Latest HSK attempts · up to 20</h2><a class="text-link" href="/pages/hsk-six.html?from=admin">Review HSK 1–6 →</a></div><div style="overflow:auto">'+(recent.length?
+      '<table style="width:100%"><thead><tr><th>Student ID</th><th>Student</th><th>Level</th><th>Started · Cambodia</th><th>Score</th></tr></thead><tbody>'+recent.map(a=>`<tr><td>${escapeHTML(a.hsk_id)}</td><td>${escapeHTML(a.full_name)}</td><td>HSK ${Number(a.level)}</td><td>${escapeHTML(new Date(a.started_at).toLocaleString('en-GB',{timeZone:'Asia/Phnom_Penh'}))}</td><td>${a.score===null?'In progress':Number(a.score)+' / 100'}</td></tr>`).join('')+'</tbody></table>':'<p style="padding:18px;font-size:13px">No student has started an HSK exam yet.</p>')+'</div>';
+    bars.closest('.admin-charts-grid').after(history);
+  }).catch(err=>{
+    if(req!==hskRequest)return;
+    console.warn('HSK dashboard unavailable',err.message);
+    showMessage('HSK unavailable');
+    status.textContent='Could not load /api/hsk6/dashboard. Check the server and your session, then refresh.';
+  });
+}
 
   async function loadDashboardData() {
     const [students, levels, exams, results, certificates] = await Promise.all([
@@ -875,6 +957,7 @@ body.dark .welcome-copy h1, body.dark .welcome-copy p { color:#fff; }
     drawParticipationChart(results);
     drawResultsDonut(results);
     renderSectionDataIfOpen();
+    hskShowAdmin();
   }
 
   function renderCertificateApprovals(rows) {
@@ -4633,7 +4716,7 @@ function renderKnownDataSection(page) {
     });
 
     window.addEventListener("resize", () => {
-      if (state.page === "overview") {
+      if (!hskMode && state.page === "overview") {
         if (state.loaded.results) drawParticipationChart(state.data.results);
         drawHskLevelChart(state.data.results, state.data.students);
         drawResultsDonut(state.data.results);

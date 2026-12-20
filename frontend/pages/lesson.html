@@ -541,7 +541,7 @@ footer{text-align:center;color:#8492a8;padding:25px 15px;font-size:12px}
    CONFIGURATION
 =================================== */
 
-const API_URL='http://localhost:5000/api';
+const API_URL='/api';
 const token=localStorage.getItem('hsk_token');
 
 const params=new URLSearchParams(location.search);
@@ -689,7 +689,7 @@ function getArray(data,key){
 function assetURL(url){
     if(!url)return '';
     if(/^https?:\/\//i.test(url))return url;
-    return 'http://localhost:5000'+(url.startsWith('/')?url:'/'+url);
+    return window.location.origin +(url.startsWith('/')?url:'/'+url);
 }
 
 function showMessage(message,error=false){
