@@ -1,0 +1,63 @@
+<!doctype html><html lang="km"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HSK • រៀនតាមវិញ្ញាសា</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f7fe;color:#153157;font:16px/1.9 system-ui,sans-serif}main{max-width:920px;margin:auto;padding:18px}header,nav,.flex{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:18px}strong,a{color:#1256c5}button,input,a{font:inherit;border-radius:13px;padding:9px 15px}button,input{border:1px solid #cbdcef;background:white;color:inherit;cursor:pointer}button:hover{border-color:#206be6}button:disabled{opacity:.55}nav button{flex:1;white-space:nowrap}.on,.go{background:#145bd3;color:white;border-color:transparent}section{margin:16px 0;border-radius:21px;padding:clamp(16px,4vw,34px);background:white;box-shadow:0 6px 24px #153b7310}.hero{background:linear-gradient(120deg,#102e67,#1263d6);color:white}h1,h2,h3,p{margin:6px 0 12px}h1{font-size:clamp(22px,4vw,32px)}h3{font-size:17px}progress{width:100%;accent-color:#37daae}small{font-size:14px}.zh{font:24px/1.7 system-ui;letter-spacing:.04em}.word{font-size:34px;color:#165ec6}article{border-top:1px solid #dbe6f5;margin:20px 0;padding-top:14px}.good{background:#e0f8ee;color:#096344}.bad{background:#fff1e6;color:#983600}.note{padding:12px;background:#edf5ff;border-radius:12px}input{width:100%}#error{color:#992d17}#menu button{flex:auto}summary{cursor:pointer}a.go{display:inline-block;text-decoration:none}
+</style><main><header><strong>HSK　/　TEST CENTER</strong><small id="mode"></small></header><nav></nav><p role="alert" id="error"></p><div id="app"></div></main>
+<script>
+const local=/*DATA*/null, el=s=>document.querySelector(s), app=el('#app'),online=!local;
+let L=Number(new URLSearchParams(location.search).get('level'))||1,J=0,done=[],course,info,auth;
+if(!Number.isInteger(L)||L<1||L>6)L=1;
+function token(){for(const k of ['hsk_token','token','authToken','accessToken','jwt']){const v=localStorage.getItem(k)||sessionStorage.getItem(k);if(v?.trim())return v.trim().replace(/^Bearer\s+/i,'')}}
+async function api(path,b){
+ if(!auth||auth!==token())throw Error('សូមចូលគណនីសិស្សម្ដងទៀត។')
+ const r=await fetch('/api/hsk6/'+path,{method:b?'POST':'GET',headers:{Authorization:'Bearer '+auth,'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined,cache:'no-store'})
+ const d=await r.json();if(!d.success)throw Error('រក្សាទុកមិនបាន។ សូមពិនិត្យគណនី និងការតភ្ជាប់។');return d
+}
+const err=e=>{el('#error').textContent=e.message;window.scrollTo(0,0)}
+async function init(){
+ if(online){auth=token();let d=await api('course30');course=d.course;done=d.done;info=await api('overview')}
+ else{course=local;try{done=JSON.parse(localStorage.hsk30||'[]')}catch{}}
+ el('#mode').innerHTML=online?'<a href="hsk-six.html?from=student">ផ្ទាំងប្រឡង ↗</a>':'ហាត់រៀនផ្ទាល់ខ្លួន · រក្សាទុកលើឧបករណ៍នេះ'
+ select(L)
+}
+function select(l){L=l;J=[0,1,2,3,4].find(j=>!done.includes(5*L-5+j))??0;render()}
+function say(s){if(!window.speechSynthesis)return err(Error('សូមបើកអត្ថបទសម្រាប់អាន។'));speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s.replaceAll('／','。'));u.lang='zh-CN';u.rate=.82;u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))err(Error('សូមដំឡើងសំឡេងចិន ឬបើកអត្ថបទសម្រាប់អាន។'))};speechSynthesis.speak(u)}
+function norm(s){return s.replace(/[，。！？、\s,.!?]/g,'')}
+function render(){
+ window.speechSynthesis?.cancel();el('#error').textContent=''
+ const base=5*L-5,id=base+J,x=course[id],n=done.filter(v=>v>=base&&v<base+5).length,all=n===5,enabled=info?.list.find(p=>+p.level===L)?.enabled
+ el('nav').innerHTML=[1,2,3,4,5,6].map(l=>'<button class="'+(l===L?'on':'')+'" onclick="select('+l+')">HSK '+l+'</button>').join('')
+ app.innerHTML=`<section class="hero"><small>HSK ${L}　 /　 ${n} ក្នុង ៥ មេរៀន　 ·　 ${n*20}%</small><h1>${x.title}</h1><progress value="${n}" max="5"></progress><div id="menu" class="flex">${[0,1,2,3,4].map(j=>'<button onclick="J='+j+';render()" class="'+(j===J?'on':'')+'">'+(done.includes(base+j)?'✓ ':'')+'0'+(j+1)+'</button>').join('')}</div></section>
+ ${all?'<section class="good"><b>រៀនចប់ HSK '+L+' ហើយ!</b> '+(online?(enabled?'<a class="go" href="hsk-six.html?from=student&ready='+L+'">ទៅប្រឡង HSK '+L+' →</a>':'វិញ្ញាសាកំពុងបិទ។ សូមទាក់ទងអ្នកគ្រប់គ្រង។'):'សូមចូលរៀនក្នុងប្រព័ន្ធដើម្បីទទួលសិទ្ធិប្រឡង។')+'</section>':''}
+ <section><strong>មេរៀនទី ${J+1}　 ·　 ទម្រង់សំណួរ ${x.range}</strong>
+ <div class="flex"><b class="word">${x.word}</b> ${x.py}　 ·　 ${x.km} <button id="hear">▶ ស្តាប់</button></div>
+ <p class="zh">${x.example}</p><p>${x.hint}</p></section>
+ <section><h2>ហាត់អនុវត្ត</h2><small>ឆ្លើយត្រូវគ្រប់លំហាត់ ដើម្បីបញ្ចប់មេរៀន។</small>
+ ${x.questions.map((options,i)=>`<article><h3>${i+1}. ${['តើ '+x.word+' មានន័យដូចម្តេច?','ជ្រើសពាក្យបំពេញចន្លោះ',x.ask][i]}</h3>
+ ${i===1?'<p class="zh">'+x.example.replace(x.word,'（　）')+'</p>':i===2?(x.listen?'<button id="play">▶ ស្តាប់សំណួរ</button><details><summary>បង្ហាញអត្ថបទ</summary>'+x.prompt+'</details>':'<p class="zh">'+x.prompt+'</p>'):''}
+ <div class="flex">${options.map((a,k)=>'<button data-i="'+i+'" style="order:'+((k+id+i+1)%options.length)+'">'+a+'</button>').join('')}</div><div role="status" id="r${i}"></div></article>`).join('')}
+ ${x.write?'<article><h3>4. ស្តាប់ រួចវាយប្រយោគជាអក្សរចិន</h3><button id="dict">▶ ស្តាប់ប្រយោគគំរូ</button><input aria-label="ចម្លើយ" placeholder="输入中文"><p id="r3"></p></article>':''}
+ <button class="go" id="save">បញ្ចប់មេរៀន ✓</button> <span id="status" role="status"></span></section>`
+ el('#hear').onclick=()=>say(x.word+'。'+x.example)
+ if(x.listen)el('#play').onclick=()=>say(x.prompt)
+ if(x.write)el('#dict').onclick=()=>say(x.example)
+ const answers=['','','']
+ document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{
+ const i=+b.dataset.i;answers[i]=b.textContent;const ok=answers[i]===x.questions[i][0]
+ for(const a of b.parentNode.children)a.className=''
+ b.className=ok?'good':'bad';el('#r'+i).textContent=ok?'✓ ត្រឹមត្រូវ។ '+(i===2?x.why:''):'សូមសាកម្ដងទៀត។ '+(i===2?x.why:x.hint)
+ })
+ el('#save').onclick=async function(){
+ if(x.write)answers[3]=el('input').value
+ if(!x.questions.every((o,i)=>answers[i]===o[0])||(x.write&&norm(answers[3])!==norm(x.example))){el('#status').textContent='សូមពិនិត្យចម្លើយទាំងអស់ម្ដងទៀត។';if(x.write)el('#r3').textContent=norm(answers[3])===norm(x.example)?'✓':'សូមផ្ទៀងផ្ទាត់ជាមួយប្រយោគគំរូ។';return}
+ this.disabled=true
+ try{if(online)await api('course30',{id,answers})
+ if(!done.includes(id))done.push(id)
+ if(!online){try{localStorage.hsk30=JSON.stringify(done)}catch{alert('មិនអាចរក្សាទុកក្រោយបិទទំព័របានទេ។')}}
+ if(!this.isConnected)return
+ if(n===5){J=(J+1)%5;render()}else select(L)
+ }catch(e){this.disabled=false;err(e)}
+ }
+ window.scrollTo(0,0)
+}
+init().catch(err)
+</script></html>
