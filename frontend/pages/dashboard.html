@@ -719,6 +719,12 @@ html[lang="km"] .brand-tagline{font-family:"Noto Sans Khmer",sans-serif;font-siz
 }
 /* end HSK white frame */
 </style>
+<style>
+/* HSK-Muol-Sync-2 */
+@font-face{font-family:HSKMuolLight;src:url('/assets/hsk-muol/KhmerOS_muollight.ttf') format('truetype');font-display:swap;font-weight:400;unicode-range:U+1780-17FF,U+19E0-19FF}
+.hsk-printed-name,#hskCertNameDialog .cn-sample strong,#hskCertNameDialog input[name=primaryName]{font-family:HSKMuolLight,"Khmer OS Muol Light",Inter,"Segoe UI",sans-serif!important;font-synthesis:none;letter-spacing:normal;font-weight:400!important;line-height:2.1;overflow-wrap:anywhere}
+.hsk-printed-name{font-size:17px;color:inherit}
+</style>
 </head>
 
 <body>
@@ -1784,26 +1790,65 @@ function hskAwardPanel(host,auth,attempt=null){
    const r=await fetch('/api/hsk6/awards'+url,{cache:'no-store',headers:{Authorization:'Bearer '+auth().replace(/^Bearer\s+/i,'')},signal:AbortSignal.timeout(30000)});
    if(accountToken!==auth()||!r.ok)throw Error('HTTP '+r.status);return r;
  }
- async function load(){
-   if(busy||!panel.isConnected)return;
+ // HSK-Muol-Sync-2
+ const visible=()=>panel.isConnected&&!document.hidden&&panel.getClientRects().length>0;
+ let last='',again=false,stopped=false,channel,watch;
+ function stopSync(){
+   if(stopped)return;
+   stopped=true;clearTimeout(poll);
+   channel?.close();watch?.disconnect();
+   document.removeEventListener('visibilitychange',wake);
+   document.removeEventListener('hsk-language-changed',wake);
+   window.removeEventListener('focus',wake);
+   window.removeEventListener('pageshow',wake);
+   window.removeEventListener('online',wake);
+ }
+ function wake(){
+   if(stopped)return;
+   if(!panel.isConnected||accountToken!==auth()){stopSync();panel.remove();return}
    clearTimeout(poll);
-   if(accountToken!==auth()){panel.remove();return}
+   if(!visible())return;
+   if(busy){again=true;return}
+   load();
+ }
+ try{
+   channel=new BroadcastChannel('hsk-certificate-refresh');
+   channel.onmessage=e=>{if(e.data==='refresh')wake()};
+ }catch{}
+ if(typeof IntersectionObserver==='function'){
+   watch=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)&&!busy)wake()});
+   watch.observe(panel);
+ }
+ for(const ev of ['focus','pageshow','online'])window.addEventListener(ev,wake);
+ for(const ev of ['visibilitychange','hsk-language-changed'])document.addEventListener(ev,wake);
+ async function load(){
+   if(stopped||busy||!panel.isConnected)return;
+   clearTimeout(poll);
+   if(accountToken!==auth()){stopSync();panel.remove();return}
    busy=true;refresh.disabled=true;
-   const w=words();title.textContent=w[0];refresh.textContent=w[7];body.textContent=w[10];
+   const w=words();title.textContent=w[0];refresh.textContent=w[7];
+   if(!last)body.textContent=w[10];
    try{
     const data=await (await get('')).json();
-    if(data.admin){panel.remove();return}
+    if(data.admin||accountToken!==auth()||!panel.isConnected){stopSync();panel.remove();return}
+    if(!Array.isArray(data.rows))throw Error('Invalid certificate feed');
     const rows=data.rows.filter(a=>attempt!==null?String(a.attempt_id)===String(attempt):a.status!=='failed');
+    const tag=JSON.stringify([w[0],rows.map(a=>[a.attempt_id,a.serial,a.status,a.score,a.level,a.name_on_pdf,a.name_zh])]);
+    if(tag===last)return;
     body.replaceChildren();
-    if(rows.some(r=>r.status==='pending')){
-      poll=setTimeout(()=>{if(panel.isConnected&&!document.hidden)load()},20000);
-    }
+    last=tag;
     if(!rows.length){body.textContent=attempt!==null?w[8]:w[9];return}
     for(const a of rows){
       const line=add(body,'div','','margin-top:10px;padding-top:10px;border-top:1px solid #e0eaf8;display:flex;gap:12px;align-items:center;flex-wrap:wrap');
       add(line,'strong','HSK '+a.level+' · '+a.score+'/100');
       add(line,'span',w[{pending:1,approved:2,rejected:3,revoked:4,failed:5}[a.status]],'color:'+(a.status==='approved'?'#087858':a.status==='pending'?'#8f5905':'#a83932'));
       if(a.status==='approved'&&a.serial&&Number(a.score)>=60){
+        // HSK-certificate-name-v1
+
+        if(a.name_on_pdf){
+          const name=add(line,'span',[a.name_zh,a.name_on_pdf.toUpperCase()].filter(Boolean).join(' · '));
+          name.className='hsk-printed-name'
+        }
         add(line,'small',a.serial);
         const download=add(line,'button',w[6],button);
         download.onclick=async()=>{
@@ -1813,17 +1858,24 @@ function hskAwardPanel(host,auth,attempt=null){
             if(!r.headers.get('content-type')?.includes('application/pdf'))throw Error();
             const pdf=await r.blob();if(accountToken!==auth()||await pdf.slice(0,5).text()!=='%PDF-')throw Error();const url=URL.createObjectURL(pdf),link=document.createElement('a');
             link.href=url;link.download=a.serial+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-          }catch{await load();add(body,'p',w[8])}finally{download.disabled=false}
+          }catch{last='';await load();add(body,'p',w[8])}finally{download.disabled=false}
         };
       }
     }
-   }catch{body.textContent=w[8]}finally{busy=false;refresh.disabled=false}
+   }catch{
+      last='';body.textContent=w[8];
+   }finally{
+     busy=false;refresh.disabled=false;
+     if(!panel.isConnected||accountToken!==auth()){stopSync();panel.remove()}
+     else if(!stopped){
+       if(visible())poll=setTimeout(wake,again?0:10000);
+       else if(!watch&&!document.hidden)poll=setTimeout(load,10000);
+       again=false
+     }
+   }
  }
- refresh.onclick=load;
- function update(){if(panel.isConnected){if(!document.hidden)load()}else{clearTimeout(poll);document.removeEventListener('visibilitychange',update);document.removeEventListener('hsk-language-changed',update)}}
- document.addEventListener('hsk-language-changed',update);
- document.addEventListener('visibilitychange',update);
- load();
+ refresh.onclick=wake;
+ if(visible()||!watch)load();
 }
 
  const host=document.getElementById('examsList');

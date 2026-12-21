@@ -19,13 +19,46 @@ module.exports=function mount({router,route,id,expect,pool}){
    await init(db);
    const {rows}=await db.query(`SELECT a.id::text AS attempt_id, a.level,a.score,
       COALESCE(a.finished_at,a.ends_at) AS finished_at, u.hsk_id,u.full_name,
-      c.serial,c.name_zh,c.reviewed_at,
+      c.serial,c.name_on_pdf,c.name_zh,c.reviewed_at,
       CASE WHEN a.score < 60 OR a.score IS NULL THEN 'failed'
         ELSE COALESCE(c.decision,'pending') END AS status
       ${source} AND (($2::boolean AND a.score>=60) OR (NOT $2::boolean AND a.user_id=$1))
       ORDER BY (c.decision IS NULL) DESC, a.id DESC`,[userId,admin]);
    return {admin,rows};
  }));
+ // HSK-certificate-name-v1
+ // The shared handler authenticates the active account and opens a transaction.
+ router.post('/awards/edit-name',route(async({admin,userId,body,one})=>{
+   expect(admin===true,403,'HSK_ADMIN');
+   const key=id(body.attempt_id);
+   expect(typeof body.name_on_pdf==='string'&&typeof body.name_zh==='string',400,'HSK_NAME');
+   const clean=s=>s.normalize('NFC').replace(/\u200b/g,' ').trim().replace(/ +/g,' ');
+   const en=clean(body.name_on_pdf),cn=clean(body.name_zh);
+   expect(en.length<=120&&/\p{L}/u.test(en)&&/^[\p{L}\p{M} .’'·‐‑-]+$/u.test(en)
+     &&/^[\p{Script=Han}· ]{0,18}$/u.test(cn)&&(!cn||/\p{Script=Han}/u.test(cn)),400,'HSK_NAME');
+   const existing=await one(`SELECT c.serial,c.name_on_pdf,c.name_zh,c.level,c.student_code,
+     to_char(c.reviewed_at AT TIME ZONE 'Asia/Phnom_Penh','YYYY-MM-DD') AS issued
+     FROM hsk6.certificate_decisions c
+     JOIN hsk6.attempts a ON a.id=c.attempt_id AND a.user_id=c.user_id
+       AND a.level=c.level AND a.score=c.score
+     WHERE c.attempt_id=$1 AND c.decision='approved' AND a.score>=60
+       AND (a.finished_at IS NOT NULL OR a.ends_at<=now())
+     FOR UPDATE OF c,a`,[key]);
+   expect(existing&&existing.serial===body.serial&&existing.name_on_pdf===body.previous_name
+     &&existing.name_zh===body.previous_zh,409,'HSK_CERT_CHANGED');
+   // HSK-Muol-Sync-2 — allow Save to refresh an earlier PDF even for an unchanged name.
+   const pdf=await require('./print.cjs')({en:en.toUpperCase(),cn,n:existing.level,
+     date:existing.issued,id:existing.serial,student:existing.student_code,qr:existing.serial});
+   expect(Buffer.isBuffer(pdf)&&pdf.subarray(0,5).toString()==='%PDF-',500,'HSK_PDF');
+   const updated=await one(`UPDATE hsk6.certificate_decisions
+     SET name_on_pdf=$2,name_zh=$3,pdf=$4
+     WHERE attempt_id=$1 AND serial=$5 AND decision='approved'
+     RETURNING serial`,[key,en,cn,pdf,existing.serial]);
+   expect(updated,409,'HSK_CERT_CHANGED');
+   console.info('HSK certificate name update',{attempt:key,admin:userId});
+   return {changed:true,serial:updated.serial};
+ }));
+
  router.post('/awards/review',route(async({admin,userId,db,one,body})=>{
    expect(admin,403,'HSK_ADMIN');
    await init(db);

@@ -351,6 +351,33 @@ body.dark .welcome-copy h1, body.dark .welcome-copy p { color:#fff; }
 }
 /* end HSK white frame */
 </style>
+<style>
+#hskCertNameDialog{margin:auto;width:min(455px,94vw);max-height:92dvh;overflow:auto;background:var(--surface,#fff);color:var(--text,#152c4c);border:1px solid var(--line,#e4edf9);border-radius:19px;box-shadow:0 22px 90px #081e4844;padding:0;font-size:14px}
+#hskCertNameDialog::backdrop{background:#081e4866;backdrop-filter:blur(3px)}
+#hskCertNameDialog form{display:grid;gap:15px;padding:clamp(16px,4vw,25px)}
+#hskCertNameDialog h2{margin:0;font-size:20px;font-weight:750}
+#hskCertNameDialog p,#hskCertNameDialog small{margin:0;color:var(--muted,#607592);font-size:12px;font-weight:500;line-height:1.6;overflow-wrap:anywhere}
+#hskCertNameDialog .cn-meta{margin-top:-10px}
+#hskCertNameDialog label{display:block;font-size:13px;font-weight:650}
+#hskCertNameDialog input{display:block;width:100%;margin:6px 0 0;padding:11px 12px;border-radius:10px;border:1px solid #adc2de;background:var(--surface,#fff);color:inherit;font:inherit;font-size:16px;font-weight:450}
+#hskCertNameDialog input:focus{outline:3px solid #388bff30;border-color:#2874d8}
+#hskCertNameDialog .cn-sample{border-radius:11px;background:var(--page,#edf4ff);padding:13px 15px}
+#hskCertNameDialog .cn-sample strong{display:block;overflow-wrap:anywhere;font-size:17px;margin-top:6px;line-height:1.55}
+#hskCertNameDialog .cn-error{font-size:13px;color:var(--red,#ad2738)}
+#hskCertNameDialog .cn-error:empty{display:none}
+#hskCertNameDialog .cn-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+#hskCertNameDialog button{border:0;font-weight:650;font-size:13px;background:var(--page,#edf4ff);color:inherit;padding:11px 15px;border-radius:10px}
+#hskCertNameDialog button[type=submit]{background:#1259af;color:white}
+#hskCertNameDialog button:disabled{opacity:.6;cursor:wait}
+button[data-decision="editName"]{white-space:nowrap}
+button[data-decision="editName"]:hover{filter:brightness(1.13)}
+</style>
+<style>
+/* HSK-Muol-Sync-2 */
+@font-face{font-family:HSKMuolLight;src:url('/assets/hsk-muol/KhmerOS_muollight.ttf') format('truetype');font-display:swap;font-weight:400;unicode-range:U+1780-17FF,U+19E0-19FF}
+.hsk-printed-name,#hskCertNameDialog .cn-sample strong,#hskCertNameDialog input[name=primaryName]{font-family:HSKMuolLight,"Khmer OS Muol Light",Inter,"Segoe UI",sans-serif!important;font-synthesis:none;letter-spacing:normal;font-weight:400!important;line-height:2.1;overflow-wrap:anywhere}
+.hsk-printed-name{font-size:17px;color:inherit}
+</style>
 </head>
 
 <body>
@@ -966,6 +993,70 @@ function hskShowAdmin() {
 
   // HSK certificates v1
 let awardVersion=0;
+// HSK-certificate-name-v1
+const hskEditIcon='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-3px;margin-right:5px"><path d="M13 6 18 11M3 21l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L4 16z"/></svg>';
+function editHskCertificateName(r){
+ if(r.status!=='approved'||!r.serial||document.getElementById('hskCertNameDialog'))return;
+ if(typeof r.name_on_pdf!=='string'){showToast('Update the certificate server, then refresh.');return}
+ const auth=getStoredToken(),dlg=document.createElement('dialog');
+ dlg.id='hskCertNameDialog';
+ dlg.setAttribute('aria-labelledby','hskCertNameHeading');
+ dlg.innerHTML=`<form>
+   <h2 id="hskCertNameHeading">Edit certificate name</h2>
+   <p class="cn-meta"></p>
+   <label>Full name on PDF<input name="primaryName" maxlength="120" autocomplete="off" required autofocus></label>
+   <label>Chinese name <small>(optional)</small><input name="chineseName" lang="zh-CN" maxlength="18" autocomplete="off"></label>
+   <div class="cn-sample"><small>PDF name preview</small><strong></strong></div>
+   <p>Saving replaces the PDF for this certificate. The student profile, issue date and certificate number stay the same.</p>
+   <div class="cn-error" role="alert"></div>
+   <div class="cn-actions"><button type="button">Cancel</button><button type="submit">Save &amp; update PDF</button></div>
+ </form>`;
+ const form=dlg.querySelector('form'),input=form.elements.primaryName,cn=form.elements.chineseName;
+ const close=dlg.querySelector('button[type=button]'),save=dlg.querySelector('button[type=submit]');
+ const warning=dlg.querySelector('.cn-error');
+ dlg.querySelector('.cn-meta').textContent=[r.hsk_id,'HSK '+r.level,r.serial].join('  ·  ');
+ input.value=r.name_on_pdf;
+ cn.value=r.name_zh||'';
+ const clean=s=>s.normalize('NFC').replace(/\u200b/g,' ').trim().replace(/ +/g,' ');
+ const preview=()=>{dlg.querySelector('.cn-sample strong').textContent=[clean(cn.value),clean(input.value).toUpperCase()].filter(Boolean).join('   ·   ')||'—'};
+ form.oninput=()=>{warning.textContent='';preview()};
+ preview();
+ let busy=false;
+ close.onclick=()=>dlg.close();
+ dlg.oncancel=e=>{if(busy)e.preventDefault()};
+ dlg.onclose=()=>dlg.remove();
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   if(busy)return;
+   const en=clean(input.value),zh=clean(cn.value);
+   if(!/\p{L}/u.test(en)||!/^[\p{L}\p{M} .’'·‐‑-]+$/u.test(en)){
+     warning.textContent='Check the full name. Use letters, spaces and name punctuation.';input.focus();return;
+   }
+   if(!/^[\p{Script=Han}· ]{0,18}$/u.test(zh)||(zh&&!/\p{Script=Han}/u.test(zh))){
+     warning.textContent='Use Chinese characters or leave the Chinese name empty.';cn.focus();return;
+   }
+   if(!auth||auth!==getStoredToken()){warning.textContent='Your session changed. Close this window and refresh.';return}
+   // Saving can re-render a previously issued PDF in the new font.
+   busy=true;save.disabled=close.disabled=input.disabled=cn.disabled=true;
+   save.textContent='Updating PDF…';warning.textContent='';
+   try{
+     const result=await apiRequest('/api/hsk6/awards/edit-name',{method:'POST',
+       body:JSON.stringify({attempt_id:r.attempt_id,serial:r.serial,previous_name:r.name_on_pdf,
+         previous_zh:r.name_zh||'',name_on_pdf:en,name_zh:zh}),signal:AbortSignal.timeout(60000)});
+     if(!result?.success)throw Error('Update failed');
+     try{const bus=new BroadcastChannel('hsk-certificate-refresh');bus.postMessage('refresh');bus.close()}catch{}
+     dlg.close();showToast('Certificate name and PDF updated.');
+     await loadHskAwards();
+   }catch(err){
+     if(err.status===409){dlg.close();showToast('Certificate changed. Check the latest record.');await loadHskAwards();return}
+     warning.textContent=err.status===403?'Only an administrator can edit certificates.':err.status===400?'Check both names and try again.':'Could not confirm the update. Refresh the list and check the PDF.';
+   }finally{
+     busy=false;save.disabled=close.disabled=input.disabled=cn.disabled=false;save.textContent='Save & update PDF';
+   }
+ };
+ document.body.append(dlg);dlg.showModal();input.select();
+}
+
 async function loadHskAwards(){
  const seq=++awardVersion;
  const active=state.page==='certificates',box=$('certificateApprovalBody');
@@ -997,20 +1088,21 @@ async function loadHskAwards(){
    function row(a){
      const key=esc(a.attempt_id);
      const action=(action,name,color)=>`<button type="button" data-decision="${action}" data-key="${key}" style="cursor:pointer;border:0;border-radius:8px;background:${color};color:white;padding:8px 11px;margin:3px;font-weight:650">${name}</button>`;
-     return `<tr><td>#${key}</td><td><strong>${esc(a.full_name)}</strong><br>${esc(a.hsk_id)}<br><small>${esc(new Date(a.finished_at).toLocaleString('en-GB',{timeZone:'Asia/Phnom_Penh'}))}</small></td><td>HSK ${Number(a.level)}</td><td>${Number(a.score)}/100</td><td style="color:${a.status==='approved'?'#128360':'#93550c'}">${esc(a.status)}<br><small>${esc(a.serial||'')}</small></td><td>${a.status==='pending'?action('approve','Approve','#087857')+action('reject','Reject','#ab3636'):a.status==='approved'?action('pdf','PDF','#135baa')+action('revoke','Revoke','#ab3636'):'—'}</td></tr>`;
+     return `<tr><td>#${key}</td><td><strong>${esc(a.full_name)}</strong><br>${esc(a.hsk_id)}${a.status==='approved'&&a.name_on_pdf?'<br><small class="hsk-printed-name">PDF · '+esc([a.name_zh,a.name_on_pdf.toUpperCase()].filter(Boolean).join(' · '))+'</small>':''}<br><small>${esc(new Date(a.finished_at).toLocaleString('en-GB',{timeZone:'Asia/Phnom_Penh'}))}</small></td><td>HSK ${Number(a.level)}</td><td>${Number(a.score)}/100</td><td style="color:${a.status==='approved'?'#128360':'#93550c'}">${esc(a.status)}<br><small>${esc(a.serial||'')}</small></td><td>${a.status==='pending'?action('approve','Approve','#087857')+action('reject','Reject','#ab3636'):a.status==='approved'?action('editName',hskEditIcon+'Edit Name','#17528d')+action('pdf','PDF','#135baa')+action('revoke','Revoke','#ab3636'):'—'}</td></tr>`;
    }
    const empty='<tr><td colspan="6" class="empty-cell">No matching HSK requests.</td></tr>';
    if(box)box.innerHTML=pending.slice(0,8).map(row).join('')||'<tr><td colspan="6" class="empty-cell">No HSK requests awaiting approval.</td></tr>';
    if(active&&list?.isConnected){
      list.innerHTML='<div class="panel-header" style="gap:10px;flex-wrap:wrap"><strong>HSK 1–6 · '+pending.length+' pending</strong><input aria-label="Search certificates" placeholder="Student, ID or certificate number" style="padding:9px;width:270px;max-width:100%;border-radius:8px;border:1px solid #bed3ea"><button type="button" class="text-link">Refresh</button></div><div class="table-wrap"><table class="approval-table"><thead><tr><th>Attempt</th><th>Student</th><th>Level</th><th>Score</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table></div>';
      const input=list.querySelector('input'),tbody=list.querySelector('tbody');
-     const draw=()=>{const term=input.value.trim().toLowerCase();tbody.innerHTML=rows.filter(r=>[r.hsk_id,r.full_name,r.serial,r.status,'HSK '+r.level].join(' ').toLowerCase().includes(term)).map(row).join('')||empty};
+     const draw=()=>{const term=input.value.trim().toLowerCase();tbody.innerHTML=rows.filter(r=>[r.hsk_id,r.full_name,r.name_on_pdf,r.name_zh,r.serial,r.status,'HSK '+r.level].join(' ').toLowerCase().includes(term)).map(row).join('')||empty};
      input.oninput=draw;draw();list.querySelector('button').onclick=loadHskAwards;
    }
    async function act(e){
      const b=e.target.closest('button[data-decision]');if(!b||b.disabled)return;
      const r=rows.find(x=>String(x.attempt_id)===b.dataset.key);if(!r)return;
      const action=b.dataset.decision;
+     if(action==='editName'){editHskCertificateName(r);return}
      const info=r.full_name+'  ·  '+r.hsk_id+'  ·  HSK '+r.level+'  ·  '+r.score+'/100';
      b.disabled=true;
      try{
