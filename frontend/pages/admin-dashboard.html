@@ -964,6 +964,85 @@ function hskShowAdmin() {
   });
 }
 
+  // HSK certificates v1
+let awardVersion=0;
+async function loadHskAwards(){
+ const seq=++awardVersion;
+ const active=state.page==='certificates',box=$('certificateApprovalBody');
+ const id='hskApprovalList';
+ let list=$(id);
+ if(active&&!list){
+   $('sectionNotice').classList.add('hidden');
+   $('sectionAction').hidden=true;
+   $('sectionDescription').textContent='Review HSK results of 60/100 or higher. Only approval issues a PDF.';
+   list=document.createElement('section');list.id=id;list.className='panel';list.style.marginBottom='20px';
+   const old=document.createElement('details');
+   old.innerHTML='<summary style="cursor:pointer;padding:10px">Other certificate records</summary>';
+   while($('sectionContent').firstChild)old.append($('sectionContent').firstChild);
+   $('sectionContent').append(list,old);
+ }
+ const current=()=>seq===awardVersion;
+ try{
+   const data=await apiRequest('/api/hsk6/awards',{signal:AbortSignal.timeout(20000)});
+   if(!current())return;
+   if(!data.admin||!Array.isArray(data.rows))throw Error('Account unavailable');
+   const rows=data.rows,pending=rows.filter(r=>r.status==='pending');
+   const others=(state.data.certificates||[]).filter(isPendingCertificate);
+   const total=pending.length+others.length;
+   $('pendingCertificates').textContent=total;
+   $('certificateBadge').textContent=total;
+   $('pendingCertificates').nextElementSibling.textContent='HSK '+pending.length+' · Other '+(state.loaded.certificates?others.length:'unavailable');
+   setApiStatus('approvalApiStatus',true,pending.length+' HSK pending');
+   const esc=escapeHTML;
+   function row(a){
+     const key=esc(a.attempt_id);
+     const action=(action,name,color)=>`<button type="button" data-decision="${action}" data-key="${key}" style="cursor:pointer;border:0;border-radius:8px;background:${color};color:white;padding:8px 11px;margin:3px;font-weight:650">${name}</button>`;
+     return `<tr><td>#${key}</td><td><strong>${esc(a.full_name)}</strong><br>${esc(a.hsk_id)}<br><small>${esc(new Date(a.finished_at).toLocaleString('en-GB',{timeZone:'Asia/Phnom_Penh'}))}</small></td><td>HSK ${Number(a.level)}</td><td>${Number(a.score)}/100</td><td style="color:${a.status==='approved'?'#128360':'#93550c'}">${esc(a.status)}<br><small>${esc(a.serial||'')}</small></td><td>${a.status==='pending'?action('approve','Approve','#087857')+action('reject','Reject','#ab3636'):a.status==='approved'?action('pdf','PDF','#135baa')+action('revoke','Revoke','#ab3636'):'—'}</td></tr>`;
+   }
+   const empty='<tr><td colspan="6" class="empty-cell">No matching HSK requests.</td></tr>';
+   if(box)box.innerHTML=pending.slice(0,8).map(row).join('')||'<tr><td colspan="6" class="empty-cell">No HSK requests awaiting approval.</td></tr>';
+   if(active&&list?.isConnected){
+     list.innerHTML='<div class="panel-header" style="gap:10px;flex-wrap:wrap"><strong>HSK 1–6 · '+pending.length+' pending</strong><input aria-label="Search certificates" placeholder="Student, ID or certificate number" style="padding:9px;width:270px;max-width:100%;border-radius:8px;border:1px solid #bed3ea"><button type="button" class="text-link">Refresh</button></div><div class="table-wrap"><table class="approval-table"><thead><tr><th>Attempt</th><th>Student</th><th>Level</th><th>Score</th><th>Status</th><th>Action</th></tr></thead><tbody></tbody></table></div>';
+     const input=list.querySelector('input'),tbody=list.querySelector('tbody');
+     const draw=()=>{const term=input.value.trim().toLowerCase();tbody.innerHTML=rows.filter(r=>[r.hsk_id,r.full_name,r.serial,r.status,'HSK '+r.level].join(' ').toLowerCase().includes(term)).map(row).join('')||empty};
+     input.oninput=draw;draw();list.querySelector('button').onclick=loadHskAwards;
+   }
+   async function act(e){
+     const b=e.target.closest('button[data-decision]');if(!b||b.disabled)return;
+     const r=rows.find(x=>String(x.attempt_id)===b.dataset.key);if(!r)return;
+     const action=b.dataset.decision;
+     const info=r.full_name+'  ·  '+r.hsk_id+'  ·  HSK '+r.level+'  ·  '+r.score+'/100';
+     b.disabled=true;
+     try{
+       if(action==='pdf'){
+         const token=getStoredToken().replace(/^Bearer\s+/i,'');
+         const response=await fetch('/api/hsk6/awards/'+encodeURIComponent(r.attempt_id)+'/pdf',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+         if(!response.ok||!response.headers.get('content-type')?.includes('application/pdf'))throw Error('PDF unavailable');
+         const a=document.createElement('a');a.href=URL.createObjectURL(await response.blob());a.download=r.serial+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return;
+       }
+       let name_zh='';
+       if(action==='approve'){
+         name_zh=prompt(info+'\nChinese name (optional). Leave blank for the registered name only.','');
+         if(name_zh===null)return;
+       }
+       if(!confirm(info+(name_zh?'\n'+name_zh:'')+'\n'+({approve:'Issue the certificate and enable PDF download?',reject:'Reject this request? This decision is final.',revoke:'Revoke this certificate and block further downloads?'})[action]))return;
+       await apiRequest('/api/hsk6/awards/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({attempt_id:r.attempt_id,action,name_zh})});
+       showToast(action==='approve'?'Certificate issued.':'Decision saved.');
+       await loadHskAwards();
+     }catch(err){showToast('Certificate: '+err.message);await loadHskAwards()}finally{b.disabled=false}
+   }
+   if(box)box.onclick=act;
+   if(active&&list)list.onclick=act;
+ }catch(err){
+   if(!current())return;
+   setApiStatus('approvalApiStatus',false,'HSK unavailable');
+   $('pendingCertificates').textContent='—';$('certificateBadge').textContent='!';
+   if(box)box.innerHTML='<tr><td colspan="6">Unable to load HSK requests. Check the backend log.</td></tr>';
+   if(active&&list){list.innerHTML='<div class="panel-body">Could not load HSK certificates. <button class="text-link">Retry</button></div>';list.querySelector('button').onclick=loadHskAwards}
+ }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.user&&['overview','certificates'].includes(state.page))loadHskAwards()});
+
   async function loadDashboardData() {
     const [students, levels, exams, results, certificates] = await Promise.all([
       loadList("students", ENDPOINTS.students, ["students", "users"]),
@@ -1002,6 +1081,7 @@ function hskShowAdmin() {
     drawParticipationChart(results);
     drawResultsDonut(results);
     renderSectionDataIfOpen();
+    loadHskAwards();
     hskShowAdmin();
   }
 
@@ -1541,6 +1621,7 @@ function hskShowAdmin() {
       renderStudents();
     } else if (["levels", "exams", "results", "certificates"].includes(page)) {
       renderKnownDataSection(page);
+      if(page==='certificates') loadHskAwards();
     } else if (page === "profile") {
       renderProfileSection();
     } else {

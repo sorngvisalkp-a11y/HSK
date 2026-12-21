@@ -303,7 +303,7 @@ function route(handler) {
 // =====================================================
 
 const eligibility = `
-    SELECT (SELECT count(*)::int FROM hsk6.course30 lc WHERE lc.user_id=$1 AND lc.lesson BETWEEN (p.level-1)*5 AND p.level*5-1) AS course_count, 
+    SELECT
         p.level,
         p.level_id::text,
         p.enabled, p.minutes, COALESCE((to_jsonb(p)->>'direct_access')::boolean,false) AS direct_access,
@@ -720,7 +720,7 @@ router.post('/open', route(async ({
         [userId, examLevel]
     );
 
-        const lessonsCompleted = (Number(gate?.course_count)===5 || (Number(gate?.total)>0 && Number(gate.completed)===Number(gate.total)));
+        const lessonsCompleted = Number(gate?.total)>0 && Number(gate.completed)===Number(gate.total);
     expect(gate?.approved===true || (paper.enabled===true &&
         (gate?.direct_access===true || lessonsCompleted)),403,'HSK_LOCKED');
 
@@ -956,20 +956,6 @@ router.get('/certificate-templates',route(async ({admin})=>{
 // HSK Azure exam v2
 const mp3Counts=require('./mandarin.cjs').mount({router,pool,papers,id});
 require('./awards/routes.cjs')({router,route,id,expect,pool});
-const course30=require('./course30.json');
-router.get('/course30',route(async({db,userId,admin})=>{
- expect(!admin,403,'HSK_STUDENT');
- const r=await db.query('SELECT lesson FROM hsk6.course30 WHERE user_id=$1',[userId]);
- return {course:course30,done:r.rows.map(x=>Number(x.lesson))};
-}));
-router.post('/course30',route(async({db,userId,admin,body})=>{
- expect(!admin,403,'HSK_STUDENT');
- const {id,answers}=body;
- expect(Number.isInteger(id)&&id>=0&&id<30&&Array.isArray(answers),400,'HSK_LESSON');
- const item=course30[id], clean=s=>String(s).replace(/[，。！？、\s,.!?]/g,'');
- expect(item.questions.every((o,i)=>answers[i]===o[0])&&(!item.write||clean(answers[3])===clean(item.example)),422,'HSK_LESSON');
- await db.query('INSERT INTO hsk6.course30(user_id,lesson) VALUES($1,$2) ON CONFLICT DO NOTHING',[userId,id]);
- return {completed:true}
-}));
+
 
 module.exports = router;

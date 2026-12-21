@@ -124,7 +124,7 @@ function issue(code,status){
  return Error(help[code]+' ['+code+(status?' · '+status:'')+']')
 }
 let activeLogin='';
-async function hskOriginalApi30(path,body){
+async function api(path,body){
  const auth=token();
  if(!auth)throw issue('HSK_LOGIN');
  if(path!=='overview'&&auth!==activeLogin)throw issue('HSK_CHANGED');
@@ -420,58 +420,3 @@ function results(){
 }
 home();
 setInterval(tick,500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();else stop()});
-
-;
-async function api(...args){
- const result=await hskOriginalApi30(...args);
- if(args[0]==='overview' && result && result.admin===false && Array.isArray(result.list)){
-   setTimeout(()=>showCoursePanel30(result),0)
- }
- return result
-}
-function showCoursePanel30(info){
- const container=document.getElementById('root')
- if(!container || document.getElementById('course30-panel') || (typeof state!=='undefined' && state?.view==='run'))return
- const panel=document.createElement('section')
- panel.id='course30-panel'
- panel.className='card'
- panel.style.cssText='background:white;color:#12355d;padding:18px;border-radius:18px;margin:12px 0 18px'
- const title=document.createElement('h2')
- title.textContent='រៀនតាមវិញ្ញាសា · HSK 1–6'
- panel.append(title)
- const grid=document.createElement('div')
- grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px'
- panel.append(grid)
- const ready=new URLSearchParams(location.search).get('ready')
- let launch
- for(const p of info.list){
-   const level=Number(p.level), count=Number(p.course_count)
-   if(!Number.isInteger(level)||level<1||level>6)continue
-   const cell=document.createElement('div')
-   cell.style.cssText='background:#f1f6ff;padding:12px;border-radius:12px'
-   const link=document.createElement('a')
-   link.textContent='HSK '+level+' · រៀន '+(Number.isInteger(count)?count:'–')+'/5 →'
-   link.href='course30.html?level='+level
-   link.style.cssText='display:block;font-weight:600;color:#1456b8;padding:6px 0'
-   cell.append(link)
-   grid.append(cell)
-   if(count!==5||p.enabled!==true)continue
-   const btn=document.createElement('button')
-   btn.className='primary'
-   btn.textContent='ចូលប្រឡង HSK '+level
-   btn.onclick=()=>ask('ចូលប្រឡង HSK '+level+'?',String(Number(p.minutes))+' នាទី។ ការបញ្ជាក់អាចប្រើសិទ្ធិប្រឡងមួយដង។',async()=>{
-     if(btn.disabled||!btn.isConnected)return
-     btn.disabled=true
-     try{begin(await api('open',{level}))}catch(e){btn.disabled=false;warn(e)}
-   })
-   cell.append(btn)
-   if(String(level)===ready)launch=btn
- }
- container.prepend(panel)
- if(launch && !document.querySelector('dialog[open]')){
-   const url=new URL(location.href)
-   url.searchParams.delete('ready')
-   history.replaceState(null,'',url.pathname+url.search+url.hash)
-   launch.click()
- }
-}

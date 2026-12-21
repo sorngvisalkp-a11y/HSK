@@ -1755,129 +1755,90 @@ if(token)hskStudentLoad();
 </script>
 
 <script defer src="/pages/hsk-six-link.js"></script>
-<!-- HSK30-Dashboard-v1 -->
-<style>
-.c30notice:not(:empty){padding:12px 16px;background:white;border-radius:12px;color:#884325;margin:0 0 14px;font-size:14px}
-.c30notice button{margin-left:8px}
-.c30panel{margin-top:auto;color:#18447d}
-.c30row{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;line-height:1.8;flex-wrap:wrap}
-.c30row span{color:#476080}
-.c30choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 14px}
-.c30choices a,.c30panel .level-button{display:flex;align-items:center;justify-content:center;min-height:40px;text-decoration:none}
-.c30choices a{font-size:14px;font-weight:600;color:#124d99;background:#eff6ff;border:1px solid #d9e7fa;border-radius:10px}
-.c30choices .c30done{color:#076345;background:#e4f8ee;border-color:#a5e0cb}
-.c30choices .c30done:before{content:'✓';margin-right:2px}
-.c30choices a:hover{background:#d4e8ff}
-.c30panel a:focus-visible{outline:3px solid #498ce5;outline-offset:2px}
-.level-footer.c30hide{display:none!important}
-.level-footer.c30extra{border-top:1px solid #e4edf8;padding-top:10px;margin:0;gap:6px}
-.level-footer.c30extra button{background:#edf5ff;color:#154c91;padding:7px 10px;font-size:12px}
-.level-grid:has(.c30panel){align-items:start}
-@media(max-width:420px){.c30choices{gap:4px}.c30choices a{font-size:12px}}
-</style>
-<script>(function connectCourses() {
-  const lists = ['levelsList','practiceLevelsList'].map(id=>document.getElementById(id));
-  const words = {
-    km:['មេរៀន','បានបញ្ចប់','បន្តរៀន','ចាប់ផ្ដើមរៀន','អនុវត្ត','រំឭកមេរៀន','មេរៀនបន្ថែម','កំពុងផ្ទុកមេរៀន…','មិនអាចផ្ទុកមេរៀនបាន','ព្យាយាមម្ដងទៀត','មេរៀនទី'],
-    en:['lessons','completed','Continue','Start learning','Practice','Review','Additional lessons','Loading lessons…','Could not load lessons','Retry','Lesson '],
-    zh:['课','已完成','继续学习','开始学习','练习','复习','其他课程','正在加载课程…','无法加载课程','重试','第']
-  };
-  let course, done, problem, seq=0;
-  const make=(tag,cls,txt)=>{
-    const n=document.createElement(tag);
-    n.className=cls;
-    n.textContent=txt;
-    return n;
-  };
-  function paint(){
-    const lang=document.documentElement.lang.split('-')[0], w=words[lang]||words.en;
-    for(const list of lists){
-      const practice=list.id==='practiceLevelsList';
-      const entries=[...list.querySelectorAll('.level-card')].map(card=>{
-        const old=card.querySelector('.level-footer');
-        if(!old)return null;
-        const btn=old.querySelector('[data-open-level],[data-open-practice-level]');
-        const label=card.querySelector('h3')?.textContent||'';
-        const id=btn?.dataset.openLevel||btn?.dataset.openPracticeLevel;
-        const level=Number(label.match(/HSK\s*[-–]?\s*([1-6])(?!\d)/i)?.[1]||id);
-        if(!btn||!Number.isInteger(level)||level<1||level>6)return null;
-        return {old,level};
-      }).filter(Boolean);
-      let note=list.previousElementSibling;
-      if(!note?.classList.contains('c30notice')){
-        note=make('div','c30notice','');note.setAttribute('role','status');list.before(note);
-      }
-      note.replaceChildren();
-      list.querySelectorAll('.c30panel').forEach(e=>e.remove());
-      list.querySelectorAll('.c30extra,.c30hide').forEach(e=>e.classList.remove('c30extra','c30hide'));
-      if(!course){
-        note.textContent=problem?w[8]+' · '+problem+' ':w[7];
-        if(problem){
-          const retry=make('button','level-button',w[9]);retry.type='button';retry.onclick=load;note.append(retry);
-        }
-        continue;
-      }
-      if(new Set(entries.map(x=>x.level)).size!==6){
-        note.textContent=w[8]+' · HSK 1–6';
-        continue;
-      }
-      for(const {old,level} of entries){
-        const offset=5*(level-1), items=course.slice(offset,offset+5);
-        const n=items.filter((_,i)=>done.has(offset+i)).length;
-        const panel=make('div','c30panel',''), row=make('div','c30row','');
-        const href='course30.html?level='+level;
-        row.append(make('strong','',items.length+' '+w[0]),make('span','',w[1]+' '+n+'/'+items.length));
-        const choices=make('div','c30choices','');
-        items.forEach((item,i)=>{
-          const ok=done.has(offset+i);
-          const title=lang==='km'?item.title:item.word;
-          const a=make('a',ok?'c30done':'',String(i+1).padStart(2,'0'));
-          a.href=href+'&lesson='+(i+1);
-          a.title='HSK '+level+' · '+w[10]+(i+1)+(lang==='zh'?'课':'')+' · '+title+(ok?' · '+w[1]:'');
-          a.setAttribute('aria-label',a.title);
-          choices.append(a);
-        });
-        const action=make('a','level-button',(practice?w[4]:n===5?w[5]:n?w[2]:w[3])+' →');
-        action.href=href;
-        panel.append(row,choices,action);
-        old.before(panel);
-        const count=old.querySelector('.lesson-count')?.textContent.trim();
-        if(/^0(?!\d)/.test(count||''))old.classList.add('c30hide');
-        else{
-          old.classList.add('c30extra');
-          old.querySelector('button')?.setAttribute('aria-label',w[6]+' · HSK '+level);
-        }
+<!-- HSK1-native-pdf -->
+<script>
+(()=>{
+// HSK certificates v1
+function hskAwardPanel(host,auth,attempt=null){
+ const panel=document.createElement('section');
+ panel.id='myHskCertificates';
+ panel.style.cssText='background:white;border:1px solid #dbe9fa;border-radius:16px;color:#153b72;padding:17px 20px;margin:14px 0;line-height:1.9;font-size:14px';
+ host.after(panel);
+ const dict={
+ km:['វិញ្ញាបនបត្ររបស់ខ្ញុំ','រង់ចាំ Admin អនុម័ត','បានអនុម័ត','មិនបានអនុម័ត','បានដកហូត','ពិន្ទុមិនដល់ 60/100','ទាញយក PDF','ធ្វើបច្ចុប្បន្នភាព','មិនអាចផ្ទុកទិន្នន័យបានទេ','ពេលប្រឡងជាប់ សំណើនឹងបញ្ជូនទៅ Admin ដោយស្វ័យប្រវត្តិ។','កំពុងផ្ទុក…'],
+ en:['My certificates','Awaiting admin approval','Approved','Rejected','Revoked','Below 60/100','Download PDF','Refresh','Unable to load certificates','Passing results go to the admin for approval.','Loading…'],
+ zh:['我的证书','等待管理员审核','已批准','未批准','已撤销','未达到 60 分','下载 PDF','刷新','无法加载证书','考试通过后，系统会自动提交审核。','加载中…']};
+ const words=()=>dict[document.documentElement.lang.split('-')[0]]||dict.km;
+ function add(el,t,txt,style=''){const x=document.createElement(t);x.textContent=txt;x.style.cssText=style;el.append(x);return x}
+ const button='padding:7px 13px;border:0;border-radius:9px;background:#1554ac;color:white;cursor:pointer;font:inherit;font-weight:650';
+ const head=add(panel,'div','','display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px');
+ const title=add(head,'strong','','font-size:17px'),refresh=add(head,'button','',button+';background:#edf4ff;color:#174391');
+ const body=add(panel,'div','');body.setAttribute('aria-live','polite');
+ let busy=false,poll;
+ const accountToken=auth();
+ if(attempt!==null){
+   const foot=document.querySelector('footer');
+   if(foot)foot.textContent=foot.textContent.replace('គ្មានការចេញវិញ្ញាបនបត្រ','វិញ្ញាបនបត្រត្រូវការការអនុម័តពី Admin');
+ }
+ async function get(url){
+   const r=await fetch('/api/hsk6/awards'+url,{cache:'no-store',headers:{Authorization:'Bearer '+auth().replace(/^Bearer\s+/i,'')},signal:AbortSignal.timeout(30000)});
+   if(accountToken!==auth()||!r.ok)throw Error('HTTP '+r.status);return r;
+ }
+ async function load(){
+   if(busy||!panel.isConnected)return;
+   clearTimeout(poll);
+   if(accountToken!==auth()){panel.remove();return}
+   busy=true;refresh.disabled=true;
+   const w=words();title.textContent=w[0];refresh.textContent=w[7];body.textContent=w[10];
+   try{
+    const data=await (await get('')).json();
+    if(data.admin){panel.remove();return}
+    const rows=data.rows.filter(a=>attempt!==null?String(a.attempt_id)===String(attempt):a.status!=='failed');
+    body.replaceChildren();
+    if(rows.some(r=>r.status==='pending')){
+      poll=setTimeout(()=>{if(panel.isConnected&&!document.hidden)load()},20000);
+    }
+    if(!rows.length){body.textContent=attempt!==null?w[8]:w[9];return}
+    for(const a of rows){
+      const line=add(body,'div','','margin-top:10px;padding-top:10px;border-top:1px solid #e0eaf8;display:flex;gap:12px;align-items:center;flex-wrap:wrap');
+      add(line,'strong','HSK '+a.level+' · '+a.score+'/100');
+      add(line,'span',w[{pending:1,approved:2,rejected:3,revoked:4,failed:5}[a.status]],'color:'+(a.status==='approved'?'#087858':a.status==='pending'?'#8f5905':'#a83932'));
+      if(a.status==='approved'&&a.serial&&Number(a.score)>=60){
+        add(line,'small',a.serial);
+        const download=add(line,'button',w[6],button);
+        download.onclick=async()=>{
+          download.disabled=true;
+          try{
+            const r=await get('/'+encodeURIComponent(a.attempt_id)+'/pdf');
+            if(!r.headers.get('content-type')?.includes('application/pdf'))throw Error();
+            const pdf=await r.blob();if(accountToken!==auth()||await pdf.slice(0,5).text()!=='%PDF-')throw Error();const url=URL.createObjectURL(pdf),link=document.createElement('a');
+            link.href=url;link.download=a.serial+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          }catch{await load();add(body,'p',w[8])}finally{download.disabled=false}
+        };
       }
     }
-  }
-  async function load(){
-    const ticket=++seq;
-    problem=null;course=null;paint();
-    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
-    try{
-      let key;
-      for(const k of ['hsk_token','token','authToken','accessToken','jwt']){
-        const v=localStorage.getItem(k)||sessionStorage.getItem(k);
-        if(v?.trim()){key=v.trim().replace(/^Bearer\s+/i,'');break}
-      }
-      if(!key)throw Error('Session');
-      const r=await fetch('/api/hsk6/course30',{headers:{Authorization:'Bearer '+key},cache:'no-store',signal:ctl.signal,redirect:'error'});
-      if(!r.ok)throw Error('HTTP '+r.status);
-      const d=await r.json().catch(()=>null);
-      if(!d?.success||!Array.isArray(d.course)||d.course.length!==30||!d.course.every(x=>x?.title&&x.word)||!Array.isArray(d.done))throw Error('API / JSON');
-      if(ticket!==seq)return;
-      done=new Set(d.done.map(Number));course=d.course;
-    }catch(e){
-      if(ticket!==seq)return;
-      problem=/^(HTTP \d{3}|Session|API \/ JSON)$/.test(e.message)?e.message:'API / Network';
-    }finally{clearTimeout(timer)}
-    paint();
-  }
-  const obs=new MutationObserver(paint);
-  for(const list of lists)obs.observe(list,{childList:true});
-  document.addEventListener('hsk-language-changed',()=>queueMicrotask(paint));
-  window.addEventListener('pageshow',e=>{if(e.persisted)load()});
-  load();
-})();</script>
+   }catch{body.textContent=w[8]}finally{busy=false;refresh.disabled=false}
+ }
+ refresh.onclick=load;
+ function update(){if(panel.isConnected){if(!document.hidden)load()}else{clearTimeout(poll);document.removeEventListener('visibilitychange',update);document.removeEventListener('hsk-language-changed',update)}}
+ document.addEventListener('hsk-language-changed',update);
+ document.addEventListener('visibilitychange',update);
+ load();
+}
+
+ const host=document.getElementById('examsList');
+ const key=()=>{for(const k of ['hsk_token','token','authToken','accessToken','jwt']){
+   const t=localStorage.getItem(k)||sessionStorage.getItem(k);if(t?.trim())return t.trim()
+ }return ''};
+ if(!host||!key())return;
+ const slot=document.createElement('div');host.before(slot);
+ hskAwardPanel(slot,key);
+ const panel=slot.nextElementSibling;
+ if(panel)panel.id='hskExamCertificates';
+ document.addEventListener('click',e=>{
+  if(e.target.closest('[data-view="exams"],[data-open-view="exams"]'))panel?.querySelector('button')?.click();
+ });
+})();
+</script>
 </body>
 </html>
