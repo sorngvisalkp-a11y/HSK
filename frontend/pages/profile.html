@@ -287,7 +287,59 @@
         window.location.href = 'dashboard.html';
     }
 
+// HSK-Profile-Storage-1
+function displayPhoto(user) {
+    const avatar = document.getElementById('avatar');
+    const initials = Array.from((user.full_name || '').trim())[0]?.toUpperCase() || 'S';
+    avatar.textContent = initials;
+    const value = user.profile_image;
+    if (typeof value !== 'string') return;
+    const embedded = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/i.test(value);
+    if (!embedded && !/^\/?uploads\/[\w.-]+\.(?:jpe?g|png|webp)$/i.test(value)) return;
+    const img = document.createElement('img');
+    img.alt = '';
+    img.onerror = () => {
+        if (avatar.firstChild !== img) return;
+        avatar.textContent = initials;
+        if (!choosePhotoBtn.disabled) photoStatus('Picture unavailable. Please upload it again.', true);
+    };
+    avatar.replaceChildren(img);
+    img.src = embedded ? value : '/' + value.replace(/^\//, '') + '?t=' + Date.now();
+}
+
+function photoStatus(text, failed = false) {
+    photoMessage.textContent = text;
+    photoMessage.style.color = failed ? '#b42318' : '#166534';
+}
+
+async function makeThumbnail(file) {
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) throw Error('Choose a JPG, PNG or WEBP picture.');
+    if (!file.size || file.size > 5 * 1024 * 1024) throw Error('Choose a picture up to 5 MB.');
+    const image = new Image();
+    const url = URL.createObjectURL(file);
+    try {
+        image.src = url;
+        try { await image.decode(); } catch { throw Error('Cannot open this picture. Try another image.'); }
+        const w = image.naturalWidth, h = image.naturalHeight, side = Math.min(w, h);
+        if (!side || w * h > 50000000) throw Error('Please choose a smaller picture.');
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 384;
+        const g = canvas.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 384, 384);
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(image, (w-side)/2, (h-side)*0.15, side, side, 0, 0, 384, 384);
+        for (const quality of [0.92, 0.83, 0.7, 0.55, 0.38, 0.25]) {
+            const data = canvas.toDataURL('image/jpeg', quality);
+            if (data.startsWith('data:image/jpeg;base64,') && data.length <= 87000) return data.split(',')[1];
+        }
+        throw Error('Cannot resize this photo. Try another picture.');
+    } finally { URL.revokeObjectURL(url); }
+}
+
+let profilePhotoVersion = 0;
     async function loadProfile() {
+        const photoVersion = ++profilePhotoVersion;
 
         if (!token) {
             window.location.href = 'login.html';
@@ -324,24 +376,10 @@
             document.getElementById('userId').textContent =
                 user.user_id || 'Not available';
 
-            
-               
-const avatar = document.getElementById('avatar');
-
-avatar.textContent = '';
-
-if (user.profile_image) {
-    const img = document.createElement('img');
-
-    img.src = user.profile_image + '?t=' + Date.now();
-    img.alt = 'Profile Picture';
-
-    avatar.appendChild(img);
-} else {
-    avatar.textContent =
-        (user.full_name || 'S').trim().charAt(0).toUpperCase();
-}
- 
+            if (photoVersion === profilePhotoVersion) {
+                displayPhoto(user);
+                if (user.photo_unavailable) photoStatus("Could not load your picture. Try again.", true);
+            }
 
             document.getElementById('message').textContent =
                 'Profile loaded successfully!';
@@ -434,42 +472,41 @@ choosePhotoBtn.addEventListener('click', () => {
     photoInput.click();
 });
 
+photoMessage.setAttribute('role', 'status');
+photoMessage.setAttribute('aria-live', 'polite');
 photoInput.addEventListener('change', async () => {
     const file = photoInput.files[0];
-
-    if (!file) return;
-
-    const formData = new FormData();
-    formData.append('profileImage', file);
-
+    photoInput.value = '';
+    if (!file || choosePhotoBtn.disabled) return;
+    choosePhotoBtn.disabled = true;
+    photoMessage.textContent = 'Preparing picture…';
+    photoMessage.style.color = '#1746a2';
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
     try {
-        photoMessage.textContent = 'Uploading...';
-        photoMessage.style.color = 'blue';
-
+        const photo = await makeThumbnail(file);
+        photoMessage.textContent = 'Uploading…';
         const response = await fetch('/api/profile/photo', {
-            method: 'POST',
-            headers: {
-                'Authorization': `Bearer ${token}`
-            },
-            body: formData
+            method: 'POST', signal:controller.signal, cache:'no-store',
+            headers: {Authorization: 'Bearer ' + token, 'Content-Type':'application/json'},
+            body: JSON.stringify({photo})
         });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.message || 'Upload failed.');
-        }
-
-        photoMessage.textContent = 'Photo uploaded successfully!';
-        photoMessage.style.color = 'green';
-
-        await loadProfile();
-
-    } catch (error) {
-        photoMessage.textContent = error.message;
-        photoMessage.style.color = 'red';
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401) throw Error('Session expired. Please sign in again.');
+        if (response.status === 413) throw Error('Picture is too large. Try a smaller image.');
+        if (!response.ok) throw Error(data.message || 'Upload failed (HTTP ' + response.status + ').');
+        if (!data.profile_image?.startsWith('data:image/jpeg;base64,')) throw Error('Update the profile server and reload this page.');
+        ++profilePhotoVersion;
+        displayPhoto({full_name:document.getElementById('fullName').textContent,profile_image:data.profile_image});
+        photoStatus('Photo saved.');
+    } catch (err) {
+        photoStatus(controller.signal.aborted ? 'Upload timed out. Reload to check the saved picture.' : err.message, true);
+    } finally {
+        clearTimeout(timer);
+        choosePhotoBtn.disabled = false;
     }
 });
+
 
     loadProfile();
 // Move Student Profile Card
