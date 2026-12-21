@@ -1755,5 +1755,129 @@ if(token)hskStudentLoad();
 </script>
 
 <script defer src="/pages/hsk-six-link.js"></script>
+<!-- HSK30-Dashboard-v1 -->
+<style>
+.c30notice:not(:empty){padding:12px 16px;background:white;border-radius:12px;color:#884325;margin:0 0 14px;font-size:14px}
+.c30notice button{margin-left:8px}
+.c30panel{margin-top:auto;color:#18447d}
+.c30row{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;line-height:1.8;flex-wrap:wrap}
+.c30row span{color:#476080}
+.c30choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+.c30choices a,.c30panel .level-button{display:flex;align-items:center;justify-content:center;min-height:40px;text-decoration:none}
+.c30choices a{font-size:14px;font-weight:600;color:#124d99;background:#eff6ff;border:1px solid #d9e7fa;border-radius:10px}
+.c30choices .c30done{color:#076345;background:#e4f8ee;border-color:#a5e0cb}
+.c30choices .c30done:before{content:'✓';margin-right:2px}
+.c30choices a:hover{background:#d4e8ff}
+.c30panel a:focus-visible{outline:3px solid #498ce5;outline-offset:2px}
+.level-footer.c30hide{display:none!important}
+.level-footer.c30extra{border-top:1px solid #e4edf8;padding-top:10px;margin:0;gap:6px}
+.level-footer.c30extra button{background:#edf5ff;color:#154c91;padding:7px 10px;font-size:12px}
+.level-grid:has(.c30panel){align-items:start}
+@media(max-width:420px){.c30choices{gap:4px}.c30choices a{font-size:12px}}
+</style>
+<script>(function connectCourses() {
+  const lists = ['levelsList','practiceLevelsList'].map(id=>document.getElementById(id));
+  const words = {
+    km:['មេរៀន','បានបញ្ចប់','បន្តរៀន','ចាប់ផ្ដើមរៀន','អនុវត្ត','រំឭកមេរៀន','មេរៀនបន្ថែម','កំពុងផ្ទុកមេរៀន…','មិនអាចផ្ទុកមេរៀនបាន','ព្យាយាមម្ដងទៀត','មេរៀនទី'],
+    en:['lessons','completed','Continue','Start learning','Practice','Review','Additional lessons','Loading lessons…','Could not load lessons','Retry','Lesson '],
+    zh:['课','已完成','继续学习','开始学习','练习','复习','其他课程','正在加载课程…','无法加载课程','重试','第']
+  };
+  let course, done, problem, seq=0;
+  const make=(tag,cls,txt)=>{
+    const n=document.createElement(tag);
+    n.className=cls;
+    n.textContent=txt;
+    return n;
+  };
+  function paint(){
+    const lang=document.documentElement.lang.split('-')[0], w=words[lang]||words.en;
+    for(const list of lists){
+      const practice=list.id==='practiceLevelsList';
+      const entries=[...list.querySelectorAll('.level-card')].map(card=>{
+        const old=card.querySelector('.level-footer');
+        if(!old)return null;
+        const btn=old.querySelector('[data-open-level],[data-open-practice-level]');
+        const label=card.querySelector('h3')?.textContent||'';
+        const id=btn?.dataset.openLevel||btn?.dataset.openPracticeLevel;
+        const level=Number(label.match(/HSK\s*[-–]?\s*([1-6])(?!\d)/i)?.[1]||id);
+        if(!btn||!Number.isInteger(level)||level<1||level>6)return null;
+        return {old,level};
+      }).filter(Boolean);
+      let note=list.previousElementSibling;
+      if(!note?.classList.contains('c30notice')){
+        note=make('div','c30notice','');note.setAttribute('role','status');list.before(note);
+      }
+      note.replaceChildren();
+      list.querySelectorAll('.c30panel').forEach(e=>e.remove());
+      list.querySelectorAll('.c30extra,.c30hide').forEach(e=>e.classList.remove('c30extra','c30hide'));
+      if(!course){
+        note.textContent=problem?w[8]+' · '+problem+' ':w[7];
+        if(problem){
+          const retry=make('button','level-button',w[9]);retry.type='button';retry.onclick=load;note.append(retry);
+        }
+        continue;
+      }
+      if(new Set(entries.map(x=>x.level)).size!==6){
+        note.textContent=w[8]+' · HSK 1–6';
+        continue;
+      }
+      for(const {old,level} of entries){
+        const offset=5*(level-1), items=course.slice(offset,offset+5);
+        const n=items.filter((_,i)=>done.has(offset+i)).length;
+        const panel=make('div','c30panel',''), row=make('div','c30row','');
+        const href='course30.html?level='+level;
+        row.append(make('strong','',items.length+' '+w[0]),make('span','',w[1]+' '+n+'/'+items.length));
+        const choices=make('div','c30choices','');
+        items.forEach((item,i)=>{
+          const ok=done.has(offset+i);
+          const title=lang==='km'?item.title:item.word;
+          const a=make('a',ok?'c30done':'',String(i+1).padStart(2,'0'));
+          a.href=href+'&lesson='+(i+1);
+          a.title='HSK '+level+' · '+w[10]+(i+1)+(lang==='zh'?'课':'')+' · '+title+(ok?' · '+w[1]:'');
+          a.setAttribute('aria-label',a.title);
+          choices.append(a);
+        });
+        const action=make('a','level-button',(practice?w[4]:n===5?w[5]:n?w[2]:w[3])+' →');
+        action.href=href;
+        panel.append(row,choices,action);
+        old.before(panel);
+        const count=old.querySelector('.lesson-count')?.textContent.trim();
+        if(/^0(?!\d)/.test(count||''))old.classList.add('c30hide');
+        else{
+          old.classList.add('c30extra');
+          old.querySelector('button')?.setAttribute('aria-label',w[6]+' · HSK '+level);
+        }
+      }
+    }
+  }
+  async function load(){
+    const ticket=++seq;
+    problem=null;course=null;paint();
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+    try{
+      let key;
+      for(const k of ['hsk_token','token','authToken','accessToken','jwt']){
+        const v=localStorage.getItem(k)||sessionStorage.getItem(k);
+        if(v?.trim()){key=v.trim().replace(/^Bearer\s+/i,'');break}
+      }
+      if(!key)throw Error('Session');
+      const r=await fetch('/api/hsk6/course30',{headers:{Authorization:'Bearer '+key},cache:'no-store',signal:ctl.signal,redirect:'error'});
+      if(!r.ok)throw Error('HTTP '+r.status);
+      const d=await r.json().catch(()=>null);
+      if(!d?.success||!Array.isArray(d.course)||d.course.length!==30||!d.course.every(x=>x?.title&&x.word)||!Array.isArray(d.done))throw Error('API / JSON');
+      if(ticket!==seq)return;
+      done=new Set(d.done.map(Number));course=d.course;
+    }catch(e){
+      if(ticket!==seq)return;
+      problem=/^(HTTP \d{3}|Session|API \/ JSON)$/.test(e.message)?e.message:'API / Network';
+    }finally{clearTimeout(timer)}
+    paint();
+  }
+  const obs=new MutationObserver(paint);
+  for(const list of lists)obs.observe(list,{childList:true});
+  document.addEventListener('hsk-language-changed',()=>queueMicrotask(paint));
+  window.addEventListener('pageshow',e=>{if(e.persisted)load()});
+  load();
+})();</script>
 </body>
 </html>

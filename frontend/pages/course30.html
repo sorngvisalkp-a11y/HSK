@@ -17,7 +17,9 @@ async function init(){
  if(online){auth=token();let d=await api('course30');course=d.course;done=d.done;info=await api('overview')}
  else{course=local;try{done=JSON.parse(localStorage.hsk30||'[]')}catch{}}
  el('#mode').innerHTML=online?'<a href="hsk-six.html?from=student">ផ្ទាំងប្រឡង ↗</a>':'ហាត់រៀនផ្ទាល់ខ្លួន · រក្សាទុកលើឧបករណ៍នេះ'
- select(L)
+ // HSK30-Dashboard-v1
+ const direct=Number(new URLSearchParams(location.search).get('lesson'))
+ if(Number.isInteger(direct)&&direct>=1&&direct<=5){J=direct-1;render()}else select(L)
 }
 function select(l){L=l;J=[0,1,2,3,4].find(j=>!done.includes(5*L-5+j))??0;render()}
 function say(s){if(!window.speechSynthesis)return err(Error('សូមបើកអត្ថបទសម្រាប់អាន។'));speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s.replaceAll('／','。'));u.lang='zh-CN';u.rate=.82;u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))err(Error('សូមដំឡើងសំឡេងចិន ឬបើកអត្ថបទសម្រាប់អាន។'))};speechSynthesis.speak(u)}
