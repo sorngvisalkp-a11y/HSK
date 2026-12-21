@@ -670,6 +670,55 @@ html[lang="km"] .brand-tagline{font-family:"Noto Sans Khmer",sans-serif;font-siz
 @media(max-width:620px){.journey-saved-top{gap:10px}.journey-saved-title{font-size:14px}}
 
 </style>
+<style id="hsk-student-seal">
+/* HSK student sidebar seal */
+.sidebar .brand-lockup .brand-mark {
+  --seal-size: 72px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--seal-size);
+  width: var(--seal-size);
+  height: var(--seal-size);
+  padding: 3px;
+  box-sizing: border-box;
+  border: 1px solid #d6e8ff;
+  border-radius: 50%;
+  background: #eff1f6;
+  box-shadow: none;
+}
+.sidebar .brand-lockup .brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  filter: none;
+}
+@media(max-width:850px) {
+  .sidebar .brand-lockup .brand-mark { --seal-size: 54px; padding: 2px; }
+}
+@media(max-width:620px) {
+  .sidebar .brand-lockup .brand-mark { --seal-size: 56px; }
+}
+/* HSK white frame 1px */
+.sidebar .brand-lockup .brand-mark {
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+.sidebar .brand-lockup .brand-mark img {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: translate(0.53%, -0.32%) scale(1.034);
+}
+/* end HSK white frame */
+</style>
 </head>
 
 <body>
@@ -678,11 +727,7 @@ html[lang="km"] .brand-tagline{font-family:"Noto Sans Khmer",sans-serif;font-siz
     <aside class="sidebar theme-pagoda">
         <a class="brand-lockup" href="#" data-view="dashboard" aria-label="HSK Test Center home">
             <div class="brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M24 15C18 10 11 10 5 13V33C12 30 18 31 24 36C30 31 36 30 43 33V13C37 10 30 10 24 15Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-                    <path d="M24 15V36M10 20C14 19 18 20 20 22M10 25C14 24 18 25 20 27M28 22C30 20 34 19 38 20M28 27C30 25 34 24 38 25" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    <path d="M24 2L25.6 6.4L30 8L25.6 9.6L24 14L22.4 9.6L18 8L22.4 6.4L24 2Z" fill="#80D5FF"/>
-                </svg>
+                <img src="images/hsk-navy.webp" width="72" height="72" alt="" decoding="async">
             </div>
             <div class="brand-type">
                 <div class="brand-name">HSK</div>

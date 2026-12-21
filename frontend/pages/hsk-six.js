@@ -33,10 +33,51 @@ const pair=(z,p)=>'<div class="pair"><div class="prompt" lang="zh-CN">'+z+'</div
 const content=x=>x.zh.split('／').map((s,i)=>pair(s,x.py.split(' / ')[i])).join('');
 const option=o=>o.pic?fig(o.pic):o.py?pair(o.zh,o.py):'<span>'+o.zh+'</span>';
 const letter=i=>'ABCD'[i]||'—';
-function stop(){voiceId++;if(window.speechSynthesis)window.speechSynthesis.cancel()}
+// HSK Azure exam v2
+let mp3,mp3Url,mp3Request;
+function stop(){
+ voiceId++;
+ mp3Request?.abort();mp3Request=null;
+ if(mp3){mp3.pause();mp3.removeAttribute('src');mp3=null}
+ if(mp3Url)URL.revokeObjectURL(mp3Url);mp3Url=null;
+ window.speechSynthesis?.cancel();
+ if($('soundstatus'))$('soundstatus').textContent='';
+}
+async function playMP3(index=null,slow=false){
+ stop();
+ const current=voiceId,el=$('soundstatus'),user=token(),demo=index===null;
+ const say=t=>{if(current===voiceId&&el)el.textContent=t};
+ if(!user||user!==activeLogin){say(help.HSK_CHANGED);return}
+ const controller=mp3Request=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),15000);
+ say('កំពុងផ្ទុក MP3…');
+ try{
+  const path=demo?'demo/0':encodeURIComponent(sid)+'/'+index;
+  const r=await fetch('/api/hsk6/audio/'+path,{headers:{Authorization:'Bearer '+user},signal:controller.signal,cache:'no-store'});
+  if([401,403].includes(r.status)){say(help.HSK_SESSION);return}
+  if(!r.ok||!r.headers.get('content-type')?.includes('audio/mpeg'))throw Error('Missing audio');
+  const data=await r.blob();
+  if(current!==voiceId||user!==token())return;
+  mp3Url=URL.createObjectURL(data);mp3=new Audio(mp3Url);
+  mp3.preservesPitch=true;mp3.playbackRate=slow?.78:1;
+  mp3.onended=()=>say('ចាក់ចប់ហើយ។');
+  mp3.onerror=()=>say('មិនអាចចាក់ MP3 បានទេ។');
+  await mp3.play();
+  say('Azure MP3 · '+(slow?'0.78×':'1×'));
+ }catch(e){
+  if(current!==voiceId||user!==token())return;
+  if(e.name==='NotAllowedError'&&mp3){
+   say('ចុចដើម្បីចាក់ MP3');
+   mp3.controls=true;el.append(mp3);return;
+  }
+  if(demo){say('មិនទាន់មានសំឡេង Azure MP3 ឬមិនអាចចាក់បាន។ សូមពិនិត្យការបង្កើត MP3។');return}
+  speak(bank[index].zh,slow?.63:.74+level*.045);
+ }finally{clearTimeout(timer)}
+}
+
 function voices(){return window.speechSynthesis?speechSynthesis.getVoices().filter(v=>/^(zh([-_](cn|hans|sg|tw))?|cmn)/i.test(v.lang)&&!/(cantonese|粵|粤)/i.test(v.name)).sort((a,b)=>Number(/cn/i.test(b.lang))-Number(/cn/i.test(a.lang))):[]}
 function speak(text,rate=.82){
- stop();const id=voiceId, feedback=$('soundstatus'),say=t=>{if(feedback&&id===voiceId)feedback.textContent=t};
+ stop();const id=voiceId, feedback=$('soundstatus'),say=t=>{if(feedback&&id===voiceId)feedback.textContent='សំឡេងឧបករណ៍ · '+t};
  const noVoice='មិនមានសំឡេងចិន ឬមិនអាចចាក់បាន។ សូមប្រើសំឡេងចិនរបស់ឧបករណ៍ ឬឱ្យគ្រូអានពីសន្លឹកចម្លើយ។';
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){say(noVoice);return}
  const list=voices();if(!list.length&&speechSynthesis.getVoices().length){say(noVoice);return}
@@ -61,6 +102,7 @@ function token(){
 }
 const sourcePage=new URLSearchParams(location.search).get('from');
 const help={
+ HSK_ATTEMPTS_USED:'អស់ចំនួនដងប្រឡងសម្រាប់កម្រិតនេះ។', HSK_NAME:'សូមពិនិត្យឈ្មោះ និងលេខសម្គាល់សិស្ស។',
  HSK_LOGIN:'សូមចូលគណនីម្ដងទៀតក្នុងផ្ទាំងនេះ។',
  HSK_SESSION:'Server មិនទទួលស្គាល់សិទ្ធិចូលនេះ។ សូមចេញពីគណនី ហើយចូលម្ដងទៀត។',
  HSK_ID:'មិនឃើញលេខសម្គាល់គណនីត្រឹមត្រូវ។ សូមចូលគណនីម្ដងទៀត។',
@@ -110,34 +152,94 @@ async function home(){
  stop();state=null;$('levels').hidden=true;$('clock').textContent='HSK 1–6';$('clock').className='clock';flash('');$('storage').hidden=true;
  root.innerHTML='<div class="card" id="home">កំពុងផ្ទុក…</div>';
  try{
- const {list,recent,admin}=await api('overview');administrator=admin;
- root.innerHTML=`<section class="hero" id="home"><span class="tag">HSK 1–6　 /　ឈុត A</span><h1>${admin?'គ្រប់គ្រងវិញ្ញាសា':'ប្រឡងបន្ទាប់ពីរៀនចប់'}</h1><p>${admin?'ពិនិត្យមេរៀន និងលេខសម្គាល់កម្រិតមុនបើកវិញ្ញាសា។':'បញ្ចប់មេរៀនដែលបានផ្សាយទាំងអស់ក្នុងកម្រិតនោះ ដើម្បីអាចចូលប្រឡងបាន។'}</p></section>
- <div class="card" style="margin-top:18px"><div class="row"><a href="${admin?'admin-dashboard':'dashboard'}.html">← ត្រឡប់ទៅផ្ទាំងគ្រប់គ្រង</a><button id="demo" class="listen">${speaker}សាកសំឡេង</button></div><p role="status" id="soundstatus"></p>
- <div class="levels">${list.map(p=>{
- const active=recent.find(a=>a.level===p.level&&a.score==null);
-const unlocked =
-    p.approved === true ||
-    (
-        p.enabled === true &&
-        p.total > 0 &&
-        p.completed === p.total
-    );
- return `<div class="card panel" style="padding:15px"><h2>HSK ${p.level}</h2><div>100 សំណួរ · ${p.minutes} នាទី</div><p class="small">${admin?'ID '+p.level_id+' · '+p.total+' មេរៀន<br>'+esc(p.sample||'—'):'មេរៀន '+p.completed+' / '+p.total} · ${p.enabled?'បានបើក':'មិនទាន់បើក'}</p>
- <button class="primary" data-l="${p.level}" ${admin?(!p.enabled&&!p.total?'disabled':''):(!active&&!unlocked?'disabled':'')}>${admin?(p.enabled?'បិទការចូលថ្មី':'បើកវិញ្ញាសា'):active?'បន្តប្រឡង':unlocked?'ចាប់ផ្ដើមប្រឡង':'ជាប់សោ'}</button></div>`
- }).join('')}</div><p class="small">គោលដៅហាត់ 60/100។ វិញ្ញាសានេះមិនចេញវិញ្ញាបនបត្រទេ។ ម៉ោងនៅតែដើរ ទោះអ្នកបិទទំព័រក៏ដោយ។</p></div>
- <div class="card" style="margin-top:18px"><h2>លទ្ធផលថ្មីៗ</h2>${recent.map(a=>`<div class="row review"><span>HSK ${a.level}　·　#${a.id} ${admin?' · ID '+a.user_id:''}　·　${a.score==null?'កំពុងប្រឡង':a.score+' / 100'} ${a.assisted?' · ប្រើជំនួយ':''}<br><small>${new Date(a.finished_at||a.ends_at).toLocaleString('km-KH')}</small></span>${a.score!=null?'<button data-old="'+a.id+'" data-grade="'+a.level+'">ពិនិត្យ</button>':''}</div>`).join('')||'<p>មិនទាន់មានលទ្ធផល</p>'}</div>`;
- $('demo').onclick=()=>speak('你好！');
- root.querySelectorAll('[data-l]').forEach(el=>el.onclick=()=>{
- const p=list.find(v=>v.level===+el.dataset.l);
- ask(el.textContent+' HSK '+p.level+'?',admin?'ការផ្លាស់ប្ដូរនេះអនុវត្តចំពោះការប្រឡងថ្មី។':'រយៈពេលសរុប '+p.minutes+' នាទី។ ការបន្តប្រឡងនឹងប្រើពេលវេលាដែលនៅសល់។',async()=>{
- el.disabled=true;
- try{if(admin){await api('publish',{level:p.level,enabled:!p.enabled});await home()}else begin(await api('open',{level:p.level}))}catch(e){el.disabled=false;warn(e)}
- })
- });
- root.querySelectorAll('[data-old]').forEach(el=>el.onclick=async()=>{try{begin(await api('open',{id:el.dataset.old,level:+el.dataset.grade}))}catch(e){warn(e)}});
+  const {list,recent,admin,attempts,audioCounts,maximum}=await api('overview');administrator=admin;
+  const cards=list.map(p=>{
+   const active=!admin&&recent.some(a=>a.level===p.level&&a.score==null);
+   const remaining=attempts[p.level]?.remaining??maximum;
+   const allowed=p.approved||(p.enabled&&(p.direct_access||(p.total>0&&p.completed===p.total)));
+   const status=p.approved&&!admin?'មានការអនុញ្ញាតផ្ទាល់ខ្លួន':!p.enabled?'មិនទាន់បើក':p.direct_access?'អាចប្រឡងផ្ទាល់':'ត្រូវរៀនចប់ជាមុន';
+   const m=audioCounts[p.level-1];
+   const label=admin?(p.enabled?'បិទការចូលទូទៅ':'បើកវិញ្ញាសា'):active?'បន្តប្រឡង':!remaining?'អស់សិទ្ធិប្រឡង':allowed?'ចាប់ផ្តើមប្រឡង':'ជាប់សោ';
+   return `<article class="card panel" style="padding:16px;display:flex;flex-direction:column;gap:10px;align-content:start;min-width:0">
+    <div class="row"><h2>HSK ${p.level}</h2><span class="small" style="color:${p.enabled||p.approved?'#087358':'#526984'}">${status}</span></div>
+    <div>100 សំណួរ · ${p.minutes} នាទី</div>
+    <div class="small">${admin?p.total+' មេរៀន':'មេរៀន '+p.completed+' / '+p.total+' · នៅសល់ '+remaining+' ដង'}<br>
+    <span style="color:${m.ready===m.total?'#087358':'#89530a'}">Azure MP3 · ${m.ready} / ${m.total}</span></div>
+    <button class="primary" style="margin-top:auto" data-l="${p.level}" ${!admin&&!active&&(!allowed||!remaining)?'disabled':''}>${label}</button>
+    ${admin&&p.enabled&&p.total?'<button data-switch="'+p.level+'">'+(p.direct_access?'តម្រូវឱ្យរៀនចប់':'អនុញ្ញាតឱ្យប្រឡងផ្ទាល់')+'</button>':admin&&list.some(v=>v.enabled&&v.total)?'<span aria-hidden="true" style="height:49px"></span>':''}</article>`;
+  }).join('');
+  root.innerHTML=`<section class="hero" id="home"><span class="tag">HSK 1–6</span>
+   <h1>${admin?'គ្រប់គ្រងវិញ្ញាសា':'ជ្រើសរើសកម្រិតប្រឡង'}</h1>
+   <p>ពិន្ទុជាប់ 60/100។ អាចទាញយកវិញ្ញាបនបត្រក្រោយអ្នកគ្រប់គ្រងអនុម័ត។</p></section>
+   <section class="card" id="examList" style="margin-top:18px">
+   <div class="row"><a href="${admin?'admin-dashboard':'dashboard'}.html">← ត្រឡប់ទៅផ្ទាំងគ្រប់គ្រង</a>
+   <div class="rowleft"><button id="demo" class="listen">${speaker}សាកសំឡេង MP3</button>
+   ${admin?'<button class="primary" id="allSix">បើកទាំង ៦ កម្រិត</button>':''}</div></div>
+   <p role="status" id="soundstatus"></p><div class="levels">${cards}</div>
+   <p class="small">${admin?'ការបិទការចូលទូទៅរក្សាសិទ្ធិដែលបានអនុម័តជាបុគ្គល និងការប្រឡងដែលកំពុងដំណើរការ។':'សាកសំឡេងមុនចាប់ផ្តើម។ ពេលវេលាប្រឡងនៅតែបន្ត ទោះបិទទំព័រក៏ដោយ។'}</p></section>
+   <section class="card" style="margin-top:18px"><h2>លទ្ធផលថ្មីៗ</h2>${recent.map(a=>`<div class="row review"><span>HSK ${a.level} · #${a.id} ${admin?' · ID '+a.user_id:''} · ${a.score==null?'កំពុងប្រឡង':a.score+' / 100'} ${a.assisted?' · ប្រើជំនួយ':''}<br><small>${new Date(a.finished_at||a.ends_at).toLocaleString('km-KH')}</small></span>${!admin&&a.score!=null?'<button data-old="'+a.id+'" data-grade="'+a.level+'">ពិនិត្យ</button>':''}</div>`).join('')||'<p>មិនទាន់មានលទ្ធផល</p>'}</section>`;
+  $('demo').onclick=()=>playMP3();
+  async function publish(body){try{await api('publish',body);await home()}catch(e){warn(e)}}
+  if(admin){
+   $('allSix').onclick=()=>ask('បើក HSK 1–6 សម្រាប់សិស្សទាំងអស់?',
+    'សិស្សទាំងអស់អាចប្រឡងដោយមិនចាំបាច់រៀនចប់។ ចំនួនដងប្រឡង និងការអនុម័តវិញ្ញាបនបត្រនៅដដែល។',
+    ()=>publish({all:true,enabled:true,direct:true}));
+   root.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>{
+    const p=list.find(v=>v.level===+b.dataset.switch);
+    ask(b.textContent+' · HSK '+p.level+'?', 'ការកំណត់នេះអនុវត្តលើសិស្សទាំងអស់។',()=>publish({level:p.level,enabled:true,direct:!p.direct_access}));
+   });
+   reviewAwards();
+  }else hskAwardPanel($('examList'),token);
+  root.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{
+   const p=list.find(v=>v.level===+b.dataset.l),direct=!p.enabled&&!p.total;
+   const m=audioCounts[p.level-1];
+   const note=admin?(direct?'សិស្សទាំងអស់អាចប្រឡងផ្ទាល់ ទោះគ្មានមេរៀនក៏ដោយ។':p.enabled?'សិទ្ធិអនុម័តជាបុគ្គលនៅដដែល។':'សិស្សត្រូវរៀនចប់ ឬមានការអនុញ្ញាតជាបុគ្គល។'):
+    p.minutes+' នាទី។ ការបន្តប្រឡងប្រើពេលនៅសល់។ '+(m.ready<m.total?'MP3 មិនទាន់គ្រប់ទេ។ សំណួរដែលខ្វះនឹងសាកប្រើសំឡេងចិនក្នុងឧបករណ៍។':'');
+   ask(b.textContent+' · HSK '+p.level+'?',note,async()=>{
+    if(admin)return publish({level:p.level,enabled:!p.enabled,direct});
+    b.disabled=true;
+    try{begin(await api('open',{level:p.level}))}catch(e){b.disabled=false;warn(e)}
+   });
+  });
+  root.querySelectorAll('[data-old]').forEach(b=>b.onclick=async()=>{try{begin(await api('open',{id:b.dataset.old,level:+b.dataset.grade}))}catch(e){warn(e)}});
  }catch(e){warn(e);root.innerHTML='<div class="card" id="home"><a href="login.html">ចូលគណនី</a>　<button id="retry">ព្យាយាមម្តងទៀត</button></div>';$('retry').onclick=home}
  window.scrollTo(0,0)
 }
+async function reviewAwards(){
+ const host=$('examList');if(!host)return;
+ const panel=document.createElement('section');panel.className='card';panel.style.marginTop='18px';host.after(panel);
+ async function refresh(){
+  panel.innerHTML='<div class="row"><h2>អនុម័តវិញ្ញាបនបត្រ</h2><button>ធ្វើបច្ចុប្បន្នភាព</button></div>';
+  panel.querySelector('button').onclick=refresh;
+  try{
+   const data=await api('awards');
+   if(!panel.isConnected||!data.admin)return;
+   const rows=data.rows.filter(a=>a.status==='pending'||a.status==='approved');
+   if(!rows.length)panel.insertAdjacentHTML('beforeend','<p class="small">មិនទាន់មានវិញ្ញាបនបត្រ</p>');
+   for(const a of rows){
+    const line=document.createElement('div');line.className='row review';panel.append(line);
+    const info=[a.full_name,a.hsk_id,'HSK '+a.level,a.score+'/100','#'+a.attempt_id].join(' · ');
+    const title=document.createElement('span');title.textContent=info;line.append(title);
+    const controls=document.createElement('div');controls.className='rowleft';line.append(controls);
+    if(a.status==='approved')controls.append(document.createTextNode(a.serial+' '));
+    for(const [action,label] of a.status==='pending'?[['approve','អនុម័ត'],['reject','បដិសេធ']]:[['revoke','ដកហូត']]){
+     const b=document.createElement('button');controls.append(b);b.textContent=label;b.dataset.decision=action;
+     if(action==='approve')b.className='primary';
+     b.onclick=()=>{
+      const name_zh=action==='approve'?prompt('ឈ្មោះចិន (អាចទុកទទេ) · '+info,''):'';
+      if(name_zh===null)return;
+      ask(label+'វិញ្ញាបនបត្រ?',info+' '+name_zh,async()=>{
+       b.disabled=true;
+       try{await api('awards/review',{attempt_id:a.attempt_id,action,name_zh});await refresh()}catch(e){warn(e);b.disabled=false}
+      });
+     };
+    }
+   }
+  }catch(e){panel.append(document.createTextNode(e.message))}
+ }
+ await refresh();
+}
+
 function begin(r){
  stop();$('dialog').close();pending=closing=false;sid=r.id;revision=r.revision;level=r.level;parts=r.parts;desc=r.desc;bank=r.bank;
  offset=Date.parse(r.now)-Date.now();
@@ -211,13 +313,13 @@ function show(){
  <div class="row"><span class="tag">${'HSK '+level+' · '+section(x)}　·　${k+1} / ${state.ids.length}</span><button id="flag"></button></div>
  <div class="divider"></div><h2>${parts[x.g]}</h2><p class="note">${desc[x.g]}</p>
  ${x.pic?'<div class="lead">'+fig(x.pic)+'</div>':''}
- ${audio?`<div class="voice"><div class="rowleft"><button class="listen" id="play">${speaker}ស្ដាប់</button><button id="slow">ស្ដាប់យឺតៗ</button></div><p class="small" id="soundstatus" role="status"></p>
+ ${audio?`<div class="voice"><div class="rowleft"><button class="listen" id="play">${speaker}ស្ដាប់</button><button id="slow">ស្ដាប់យឺតៗ</button><button id="mp3stop">បញ្ឈប់</button></div><p class="small" id="soundstatus" role="status"></p>
  <details id="trans"><summary class="only">មើលអត្ថបទជំនួយ</summary><div id="script"></div></details></div>`:x.kind==='sort'?'':content(x)}
  ${x.prompt?'<div class="question">'+x.prompt+'</div>':''}<div id="written"></div><div class="opts">${x.opts.map((o,j)=>`<button class="answer" data-a="${j}" aria-pressed="${state.answers[i]===j}"><b>${letter(j)}</b>${option(o)}</button>`).join('')}</div>
  <div class="row"><button id="prev" ${k===0?'disabled':''}>← មុន</button><button id="next" class="primary">${k+1===state.ids.length?'បញ្ជូនចម្លើយ':'បន្ទាប់ →'}</button></div></section>
  <aside class="card nav"><div class="row"><h3>បានឆ្លើយ</h3><b id="nDone"></b></div><div class="progress"><div id="pct"></div></div><p class="note">បៃតង = បានឆ្លើយ　·　ចំណុចមាស = សម្គាល់</p>
  <div class="grid tab" id="tiles"></div><button id="skip" class="go">ទៅសំណួរមិនទាន់ឆ្លើយ</button><button class="primary go" id="send">បញ្ជូនចម្លើយ</button></aside></div>`;
- if(x.kind)writing(i,x);if(audio){$('play').onclick=()=>speak(x.zh,.74+level*.045);$('slow').onclick=()=>speak(x.zh,.63);$('trans').ontoggle=()=>{if($('trans')?.open&&state.view==='run'&&state.ids[state.at]===i){state.assisted=true;save();$('script').innerHTML=content(x)}}}
+ if(x.kind)writing(i,x);if(audio){$('play').onclick=()=>playMP3(i);$('slow').onclick=()=>playMP3(i,true);$('mp3stop').onclick=stop;$('trans').ontoggle=()=>{if($('trans')?.open&&state.view==='run'&&state.ids[state.at]===i){state.assisted=true;save();$('script').innerHTML=content(x)}}}
  root.querySelectorAll('[data-a]').forEach(el=>{el.onclick=()=>{if(!tick())return;state.answers[i]=+el.dataset.a;root.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b===el));save();map()}});
  $('prev').onclick=()=>jump(k-1);$('next').onclick=()=>k===state.ids.length-1?submit():jump(k+1);
  $('skip').onclick=()=>{for(let a=1;a<=state.ids.length;a++){const pos=(k+a)%state.ids.length;if(!hasAnswer(state.ids[pos])){jump(pos);return}}submit()};
@@ -225,14 +327,82 @@ function show(){
  $('send').onclick=submit;map();window.scrollTo(0,0)
 }
 
+// HSK certificates v1
+function hskAwardPanel(host,auth,attempt=null){
+ const panel=document.createElement('section');
+ panel.id='myHskCertificates';
+ panel.style.cssText='background:white;border:1px solid #dbe9fa;border-radius:16px;color:#153b72;padding:17px 20px;margin:14px 0;line-height:1.9;font-size:14px';
+ host.after(panel);
+ const dict={
+ km:['វិញ្ញាបនបត្ររបស់ខ្ញុំ','រង់ចាំ Admin អនុម័ត','បានអនុម័ត','មិនបានអនុម័ត','បានដកហូត','ពិន្ទុមិនដល់ 60/100','ទាញយក PDF','ធ្វើបច្ចុប្បន្នភាព','មិនអាចផ្ទុកទិន្នន័យបានទេ','ពេលប្រឡងជាប់ សំណើនឹងបញ្ជូនទៅ Admin ដោយស្វ័យប្រវត្តិ។','កំពុងផ្ទុក…'],
+ en:['My certificates','Awaiting admin approval','Approved','Rejected','Revoked','Below 60/100','Download PDF','Refresh','Unable to load certificates','Passing results go to the admin for approval.','Loading…'],
+ zh:['我的证书','等待管理员审核','已批准','未批准','已撤销','未达到 60 分','下载 PDF','刷新','无法加载证书','考试通过后，系统会自动提交审核。','加载中…']};
+ const words=()=>dict[document.documentElement.lang.split('-')[0]]||dict.km;
+ function add(el,t,txt,style=''){const x=document.createElement(t);x.textContent=txt;x.style.cssText=style;el.append(x);return x}
+ const button='padding:7px 13px;border:0;border-radius:9px;background:#1554ac;color:white;cursor:pointer;font:inherit;font-weight:650';
+ const head=add(panel,'div','','display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px');
+ const title=add(head,'strong','','font-size:17px'),refresh=add(head,'button','',button+';background:#edf4ff;color:#174391');
+ const body=add(panel,'div','');body.setAttribute('aria-live','polite');
+ let busy=false,poll;
+ const accountToken=auth();
+ if(attempt!==null){
+   const foot=document.querySelector('footer');
+   if(foot)foot.textContent=foot.textContent.replace('គ្មានការចេញវិញ្ញាបនបត្រ','វិញ្ញាបនបត្រត្រូវការការអនុម័តពី Admin');
+ }
+ async function get(url){
+   const r=await fetch('/api/hsk6/awards'+url,{cache:'no-store',headers:{Authorization:'Bearer '+auth().replace(/^Bearer\s+/i,'')},signal:AbortSignal.timeout(30000)});
+   if(!r.ok)throw Error('HTTP '+r.status);return r;
+ }
+ async function load(){
+   if(busy||!panel.isConnected)return;
+   clearTimeout(poll);
+   if(accountToken!==auth()){panel.remove();return}
+   busy=true;refresh.disabled=true;
+   const w=words();title.textContent=w[0];refresh.textContent=w[7];body.textContent=w[10];
+   try{
+    const data=await (await get('')).json();
+    if(data.admin){panel.remove();return}
+    const rows=data.rows.filter(a=>attempt!==null?String(a.attempt_id)===String(attempt):a.status!=='failed');
+    body.replaceChildren();
+    if(rows.some(r=>r.status==='pending')){
+      poll=setTimeout(()=>{if(panel.isConnected&&!document.hidden)load()},20000);
+    }
+    if(!rows.length){body.textContent=attempt!==null?w[8]:w[9];return}
+    for(const a of rows){
+      const line=add(body,'div','','margin-top:10px;padding-top:10px;border-top:1px solid #e0eaf8;display:flex;gap:12px;align-items:center;flex-wrap:wrap');
+      add(line,'strong','HSK '+a.level+' · '+a.score+'/100');
+      add(line,'span',w[{pending:1,approved:2,rejected:3,revoked:4,failed:5}[a.status]],'color:'+(a.status==='approved'?'#087858':a.status==='pending'?'#8f5905':'#a83932'));
+      if(a.status==='approved'){
+        add(line,'small',a.serial);
+        const download=add(line,'button',w[6],button);
+        download.onclick=async()=>{
+          download.disabled=true;
+          try{
+            const r=await get('/'+encodeURIComponent(a.attempt_id)+'/pdf');
+            if(!r.headers.get('content-type')?.includes('application/pdf'))throw Error();
+            const url=URL.createObjectURL(await r.blob()),link=document.createElement('a');
+            link.href=url;link.download=a.serial+'.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+          }catch{await load();add(body,'p',w[8])}finally{download.disabled=false}
+        };
+      }
+    }
+   }catch{body.textContent=w[8]}finally{busy=false;refresh.disabled=false}
+ }
+ refresh.onclick=load;
+ function update(){if(panel.isConnected){if(!document.hidden)load()}else{clearTimeout(poll);document.removeEventListener('visibilitychange',update);document.removeEventListener('hsk-language-changed',update)}}
+ document.addEventListener('hsk-language-changed',update);
+ document.addEventListener('visibilitychange',update);
+ load();
+}
+
 function results(){
  stop();$('clock').textContent='HSK '+level;$('clock').className='clock';
  const s=state, wrong=s.ids.filter(i=>!right(i)), total=s.ids.length,n=total-wrong.length;
  const sec=Math.round((s.finished-s.start)/1000);
  const score=audio=>{let list=s.ids.filter(i=>section(bank[i])===audio);return list.length?list.filter(i=>right(i)).length+' / '+list.length:'—'};
- root.innerHTML=`<div id="home" class="card"><div class="row"><div><h2>${s.retry?'លទ្ធផលហាត់ឡើងវិញ':'លទ្ធផលប្រឡងសាកល្បង'}</h2><p>${s.expired?'អស់ពេល · ':''}${Math.floor(sec/60)} នាទី ${sec%60} វិនាទី　·　មិនបានឆ្លើយ ${total-answered()}</p></div><div class="score">${n} / ${total}</div></div>
+ root.innerHTML=`<div id="home" class="card"><div class="row"><div><h2>${s.retry?'លទ្ធផលហាត់ឡើងវិញ':'លទ្ធផលប្រឡង'}</h2><p>${s.expired?'អស់ពេល · ':''}${Math.floor(sec/60)} នាទី ${sec%60} វិនាទី　·　មិនបានឆ្លើយ ${total-answered()}</p></div><div class="score">${n} / ${total}</div></div>
  <div class="progress"><div style="width:${n/total*100}%"></div></div>
- <div class="row"><span>ស្ដាប់　<b>${score('ស្ដាប់')}</b></span><span>អាន　<b>${score('អាន')}</b></span>${level>1?'<span>សរសេរ　<b>'+score('សរសេរ')+'</b></span>':''}<span class="tag">${n/total>=.6?'ដល់គោលដៅ 60%':'បន្តហាត់ដើម្បីដល់ 60%'}</span></div>
+ <div class="row"><span>ស្ដាប់　<b>${score('ស្ដាប់')}</b></span><span>អាន　<b>${score('អាន')}</b></span>${level>1?'<span>សរសេរ　<b>'+score('សរសេរ')+'</b></span>':''}<span class="tag">${n/total>=.6?'ប្រឡងជាប់':'មិនជាប់'}</span></div>
  ${s.assisted?'<div class="warn">បានប្រើអត្ថបទជំនួយក្នុងផ្នែកស្ដាប់។</div>':''}
  <div class="divider"></div><div class="rowleft"><button hidden id="again" class="primary" ${wrong.length?'':'disabled'}>ហាត់តែសំណួរខុស និងរំលង (${wrong.length})</button><button id="restart">បញ្ជីកម្រិត</button></div></div>
  <div class="card" style="margin-top:18px"><div class="row"><h2>ពិនិត្យចម្លើយ</h2><select id="filter" aria-label="តម្រង"><option value="all">ទាំងអស់</option><option value="miss">ខុស និងរំលង</option><option value="flag">បានសម្គាល់</option></select></div><div id="review"></div></div>`;
@@ -244,6 +414,7 @@ function results(){
   }).join('')||'<p>គ្មានសំណួរក្នុងក្រុមនេះទេ។</p>';
  }
  $('filter').onchange=review;review();
+ if(!administrator&&!s.retry)hskAwardPanel($('home'),token,sid);
 
  $('restart').onclick=home;window.scrollTo(0,0)
 }

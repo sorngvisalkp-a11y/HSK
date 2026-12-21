@@ -306,8 +306,7 @@ const eligibility = `
     SELECT
         p.level,
         p.level_id::text,
-        p.enabled,
-        p.minutes,
+        p.enabled, p.minutes, COALESCE((to_jsonb(p)->>'direct_access')::boolean,false) AS direct_access,
 
 EXISTS (
     SELECT 1
@@ -409,9 +408,7 @@ router.get('/overview', route(async ({
     return {
         admin,
         list,
-        recent,
-        attempts
-    };
+        recent, attempts, maximum: MAX_ATTEMPTS, audioCounts: mp3Counts() };
 }));
 
 
@@ -420,66 +417,23 @@ router.get('/overview', route(async ({
 // POST /api/hsk6/publish
 // =====================================================
 
-router.post('/publish', route(async ({
-    admin,
-    one,
-    body
-}) => {
-
-    expect(admin, 403, 'HSK_ADMIN');
-
-    const examLevel = level(body.level);
-
-    expect(typeof body.enabled === 'boolean');
-
-    const paper = await one(
-        `SELECT *
-         FROM hsk6.papers
-         WHERE level = $1
-         FOR UPDATE`,
-        [examLevel]
-    );
-
-    expect(paper, 404, 'HSK_PAPER');
-
-    if (body.enabled) {
-
-        const publishedLesson = await one(
-            `SELECT 1
-             FROM public.lessons
-             WHERE level_id = $1
-               AND status = 'published'
-             LIMIT 1`,
-            [paper.level_id]
-        );
-
-        expect(
-            publishedLesson,
-            409,
-            'No published lessons'
-        );
-    }
-
-    await one(
-        `UPDATE hsk6.papers
-         SET enabled = $1
-         WHERE level = $2
-         RETURNING level`,
-        [body.enabled, examLevel]
-    );
-
-    return {
-        level: examLevel,
-        enabled: body.enabled
-    };
+// Direct access requires an explicit administrator decision. Existing individual grants remain valid.
+router.post('/publish',route(async({admin,body,db,one})=>{
+    expect(admin,403,'HSK_ADMIN');
+    const all=body.all===true,selected=all?VALID_LEVELS:[level(body.level)];
+    expect(typeof body.enabled==='boolean'&&(!all||body.enabled===true&&body.direct===true));
+    expect(!body.direct||body.direct===true&&body.enabled);
+    const direct=body.direct===true;
+    const column=await one(`SELECT 1 FROM information_schema.columns WHERE table_schema='hsk6'
+       AND table_name='papers' AND column_name='direct_access'`);
+    if(!column)await db.query('ALTER TABLE hsk6.papers ADD COLUMN IF NOT EXISTS direct_access boolean NOT NULL DEFAULT false');
+    const changed=await db.query(`UPDATE hsk6.papers SET enabled=$1,direct_access=$2
+        WHERE level=ANY($3::smallint[]) RETURNING level`,[body.enabled,direct,selected]);
+    expect(changed.rows.length===selected.length,409,'HSK_PAPER');
+    return {levels:selected,enabled:body.enabled,direct};
 }));
 
-
-// =====================================================
-// 7. STUDENT COMPLETE LESSON
-// POST /api/hsk6/complete
-// =====================================================
-
+// Record lesson completion
 router.post('/complete', route(async ({
     userId,
     admin,
@@ -668,8 +622,8 @@ router.post('/open', route(async ({
         return {
             ...(await view(current, one)),
             attempts_used: used,
-            attempts_remaining: Math.max(0, 3 - used),
-            max_attempts: 3,
+            attempts_remaining: Math.max(0, MAX_ATTEMPTS - used),
+            max_attempts: MAX_ATTEMPTS,
             resumed: !current.finished_at
         };
     }
@@ -766,43 +720,11 @@ router.post('/open', route(async ({
         [userId, examLevel]
     );
 
-    const lessonsCompleted = Boolean(
-        gate &&
-        Number(gate.total) > 0 &&
-        Number(gate.total) === Number(gate.completed)
-    );
+        const lessonsCompleted = Number(gate?.total)>0 && Number(gate.completed)===Number(gate.total);
+    expect(gate?.approved===true || (paper.enabled===true &&
+        (gate?.direct_access===true || lessonsCompleted)),403,'HSK_LOCKED');
 
-    // ==========================================
-    // G. CHECK ADMIN APPROVAL
-    // ==========================================
-
-    const approval = await one(
-        `SELECT id
-         FROM hsk6.exam_access_requests
-         WHERE user_id = $1
-           AND level = $2
-           AND status = 'approved'
-         ORDER BY reviewed_at DESC NULLS LAST, id DESC
-         LIMIT 1`,
-        [userId, examLevel]
-    );
-
-    
-const hasAdminApproval = Boolean(approval);
-
-expect(
-    hasAdminApproval ||
-    (paper.enabled === true && lessonsCompleted),
-    403,
-    'HSK_LOCKED'
-);
-
-
-    // ==========================================
-    // H. CHECK EXAM DURATION
-    // ==========================================
-
-    const duration = Number(paper.minutes);
+const duration = Number(paper.minutes);
 
     expect(
         Number.isInteger(duration) &&
@@ -969,4 +891,69 @@ router.post('/save', route(async ({
 // 11. EXPORT
 // =====================================================
 
+// HSK dashboard v1. Use the existing session and role checks. Never return work or answers.
+router.get('/dashboard', route(async ({ db, admin, userId }) => {
+  const target = 60; // Same practice target as hsk-six.js. No certificate or grade changes.
+  if (admin) {
+    const { rows: levels } = await db.query(`
+      WITH activity AS (
+        SELECT a.level, a.user_id, a.score,
+               (a.finished_at IS NOT NULL OR a.ends_at <= now()) AS done
+          FROM hsk6.attempts a JOIN public.users u ON u.user_id=a.user_id
+         WHERE lower(trim(u.role::text))='student'
+      )
+      SELECT p.level, p.enabled, count(DISTINCT a.user_id)::int AS students,
+             count(a.user_id)::int AS started, count(*) FILTER (WHERE a.done)::int AS finished,
+             count(*) FILTER (WHERE a.done AND a.score >= $1)::int AS reached
+        FROM hsk6.papers p LEFT JOIN activity a ON a.level=p.level
+       GROUP BY p.level, p.enabled ORDER BY p.level`, [target]);
+    const { rows: months } = await db.query(`
+      WITH months AS (
+        SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Phnom_Penh') - i * interval '1 month' AS m
+          FROM generate_series(5,0,-1) AS s(i)
+      ), starts AS (
+        SELECT date_trunc('month',a.started_at AT TIME ZONE 'Asia/Phnom_Penh') AS m
+          FROM hsk6.attempts a JOIN public.users u ON u.user_id=a.user_id
+         WHERE lower(trim(u.role::text))='student'
+           AND a.started_at >= ((SELECT min(m) FROM months) AT TIME ZONE 'Asia/Phnom_Penh')
+           AND a.started_at <= now()
+      )
+      SELECT to_char(months.m, 'Mon') AS label, count(starts.m)::int AS n
+        FROM months LEFT JOIN starts USING (m) GROUP BY months.m ORDER BY months.m`);
+    const { rows: recent } = await db.query(`
+      SELECT u.hsk_id, u.full_name, a.level, a.started_at,
+             CASE WHEN a.finished_at IS NOT NULL OR a.ends_at<=now() THEN a.score END AS score
+        FROM hsk6.attempts a JOIN public.users u ON u.user_id=a.user_id
+       WHERE lower(trim(u.role::text))='student' ORDER BY a.started_at DESC, a.id DESC LIMIT 20`);
+    return {admin, target, levels, months, recent};
+  }
+  const {rows: levels} = await db.query(eligibility + ' GROUP BY p.level ORDER BY p.level', [userId]);
+  const {rows: attempts} = await db.query(`
+    SELECT level, started_at,
+           CASE WHEN finished_at IS NOT NULL OR ends_at<=now() THEN score END AS score
+      FROM hsk6.attempts WHERE user_id=$1 ORDER BY started_at DESC, id DESC`, [userId]);
+  for (const p of levels) {
+    const history = attempts.filter(a => a.level === p.level);
+    p.active = history.some(a => a.score === null);
+    p.used = history.length;
+    p.finished = history.filter(a => a.score !== null).length;
+    p.latest = history.find(a => a.score !== null)?.score ?? null;
+    p.remaining = Math.max(0, MAX_ATTEMPTS - p.used);
+    p.available = p.active || (p.remaining > 0 &&
+      (p.approved || (p.enabled && (p.direct_access || (p.total>0 && p.completed===p.total)))));
+    delete p.sample;
+  }
+  return {admin, levels};
+}));
+
+// HSK sample gallery v1
+router.get('/certificate-templates',route(async ({admin})=>{
+  expect(admin,403,'HSK_ADMIN');
+  const preview=await require('node:fs/promises').readFile(require('node:path').join(__dirname,'HSK-Certificate-Templates.html'),'utf8');
+  return {preview};
+}));
+
+// HSK Azure exam v2
+const mp3Counts=require('./mandarin.cjs').mount({router,pool,papers,id});
+require('./awards/routes.cjs')({router,route,id,expect,pool});
 module.exports = router;

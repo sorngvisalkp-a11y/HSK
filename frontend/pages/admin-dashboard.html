@@ -306,13 +306,58 @@ body.dark .welcome-copy h1, body.dark .welcome-copy p { color:#fff; }
 
 </style>
 <script src="/assets/hanzi-writer.min.js"></script>
+<style id="hsk-admin-seal">
+/* HSK admin sidebar seal */
+.sidebar .brand .brand-mark {
+  --seal-size: 72px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--seal-size);
+  width: var(--seal-size);
+  height: var(--seal-size);
+  padding: 3px;
+  box-sizing: border-box;
+  border: 1px solid #d6e8ff;
+  border-radius: 50%;
+  background: #eff1f6;
+  box-shadow: none;
+}
+.sidebar .brand .brand-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 50%;
+  filter: none;
+}
+.sidebar .brand { padding: 18px 16px; gap: 12px; }
+@media (max-width: 900px) { .sidebar .brand .brand-mark { --seal-size: 60px; padding: 2px; } }
+/* HSK white frame 1px */
+.sidebar .brand .brand-mark {
+  padding: 0;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  overflow: hidden;
+}
+.sidebar .brand .brand-mark img {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: none;
+  transform: translate(0.53%, -0.32%) scale(1.034);
+}
+/* end HSK white frame */
+</style>
 </head>
 
 <body>
 <div class="app-shell" id="adminApp">
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <div class="brand-mark" data-icon="book-open" aria-hidden="true"></div>
+      <div class="brand-mark" aria-hidden="true"><img src="images/hsk-navy.webp" width="72" height="72" alt="" decoding="async"></div>
       <div>
         <div class="brand-name">HSK Test Center</div>
         <div class="brand-sub">Administration Panel</div>
@@ -1466,6 +1511,32 @@ function hskShowAdmin() {
       button.classList.toggle("active", button.dataset.page === page);
     });
 
+    // HSK sample gallery v1
+    $("sectionAction").hidden = page === "templates";
+    if(page === 'templates'){
+      $("sectionDescription").textContent='HSK 1–6 · Certificate of Completion · Sample preview';
+      $("sectionNotice").classList.add('hidden');
+      const host=document.createElement('div');
+      $("sectionContent").replaceChildren(host);
+      host.textContent='Loading HSK templates…';
+      apiRequest('/api/hsk6/certificate-templates',{signal:AbortSignal.timeout(45000)}).then(d=>{
+        if(!host.isConnected || state.page!=='templates')return;
+        if(!d || !d.preview)throw Error('Missing template');
+        const frame=document.createElement('iframe');
+        frame.setAttribute('sandbox','allow-scripts');
+        frame.title='HSK certificate samples';
+        frame.style.cssText='display:block;width:100%;border:0;min-height:530px;';
+        frame.srcdoc=d.preview;
+        host.replaceChildren(frame);
+        const observer=new ResizeObserver(()=>{
+          if(!frame.isConnected){observer.disconnect();return}
+          const w=host.clientWidth;
+          frame.style.height=(w<=835?410+w*.71:Math.max(535,Math.min(860,(w-290)*.71+70)))+'px';
+        });
+        observer.observe(host);
+      }).catch(()=>{host.textContent='Unable to open templates. Check your admin session and restart the backend.'});
+      return;
+    }
     if (page === "students") {
       renderStudents();
     } else if (["levels", "exams", "results", "certificates"].includes(page)) {
